@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Exposure</title>
-<meta name="description" content="Turn the camera data inside a photo into its caption. Nothing leaves your browser.">
-<meta property="og:title" content="Exposure">
-<meta property="og:description" content="Turn the camera data inside a photo into its caption.">
+<title>Exposure and Within</title>
+<meta name="description" content="See how a photo was taken, and the colours inside it. Nothing leaves your browser.">
+<meta property="og:title" content="Exposure and Within">
+<meta property="og:description" content="See how a photo was taken, and the colours inside it.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gundaif.github.io/exposure/">
 <meta name="theme-color" content="#fafaf7" media="(prefers-color-scheme: light)">
@@ -46,7 +46,9 @@ button,input{font:inherit;color:inherit}
 
 .intro{display:flex;justify-content:space-between;gap:2rem;padding-top:clamp(2rem,7vh,4.5rem);margin-bottom:2.5rem}
 .intro .theme-toggle{flex:none;margin-top:11px}
-.intro h1{margin:0 0 .25rem;font-size:25.6px;line-height:1.2;font-weight:500;letter-spacing:-.01em}
+.views{display:flex;gap:1.1rem}
+.views a{color:var(--muted);transition:color .15s}.views a:hover,.views a[aria-current]{color:var(--ink)}
+.views{margin:0 0 .25rem;font-size:25.6px;line-height:1.2;font-weight:500;letter-spacing:-.01em}
 .intro p{margin:0;font-size:13px;color:var(--muted)}
 
 #empty{border:1px solid var(--line);background:var(--stage);padding:clamp(3rem,12vh,7rem) 1.5rem;text-align:center}
@@ -59,6 +61,32 @@ button,input{font:inherit;color:inherit}
 body.dragging #empty{border-color:var(--ink)}
 .dropveil{position:fixed;inset:12px;border:1px solid var(--ink);z-index:5;pointer-events:none;opacity:0;transition:opacity .2s ease}
 body.dragging .dropveil{opacity:1}
+
+/* Within: the image, its colours as tall columns, a row of controls */
+.plate{margin:0 0 1.5rem;display:flex;justify-content:center}
+.plate button{display:block;padding:0;border:0;background:var(--stage);cursor:zoom-in;max-width:100%}
+.plate img{display:block;max-width:100%;max-height:72vh;width:auto;height:auto}
+#w-view .strip{margin:-.5rem 0 1.5rem}
+.spine{display:flex;height:8px;margin:0 0 1.5rem}.spine span{flex:1}
+#w-view .head{margin-bottom:1.5rem}
+.swatches{display:grid;grid-template-columns:repeat(var(--n,10),minmax(0,1fr));border-left:1px solid var(--line)}
+.swatch{background:none;border:0;border-right:1px solid var(--line);padding:0;cursor:pointer;color:var(--ink)}
+.chip{display:block;position:relative;height:clamp(240px,46vh,420px);overflow:hidden}
+.cap{position:absolute;bottom:1rem;left:0;right:0;margin:0 auto;width:max-content;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
+.cap .nm{font-size:15px;line-height:1;font-weight:500}
+.cap .hx{font-size:11px;line-height:1;font-variant-numeric:tabular-nums;opacity:.8}
+.swatch:focus-visible{outline:none}.swatch:focus-visible .chip{outline:1px solid var(--ink);outline-offset:-4px}
+.controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem 1.5rem;margin-top:1.5rem}
+.stepper{display:flex;align-items:center;gap:.75rem;font-size:13px;color:var(--muted)}
+.stepper button{width:26px;height:26px;line-height:1;padding:0;background:none;border:1px solid var(--line);border-radius:0;color:var(--ink);cursor:pointer;font-size:14px}
+.stepper button:hover:not(:disabled){border-color:var(--ink)}.stepper button:disabled{opacity:.35;cursor:default}
+.stepper span:nth-of-type(2){min-width:1.6em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
+.lb{position:fixed;inset:0;background:var(--paper);z-index:20;display:flex;align-items:center;justify-content:center;padding:3.75rem 2.5rem 5rem}
+.lb img{display:block;width:100%;height:100%;object-fit:contain;cursor:zoom-out}
+.lb-meta{position:absolute;left:var(--gutter);right:var(--gutter);bottom:calc(1.5rem + env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:1em;padding-top:.75rem;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.lb-strip{display:flex;height:8px;width:min(320px,40vw);align-self:center}.lb-strip span{flex:1}
+.lb-x{position:absolute;top:calc(.5rem + env(safe-area-inset-top));right:calc(var(--gutter) - .75rem);background:none;border:0;color:var(--muted);cursor:pointer;font-size:15px;padding:.75rem}.lb-x:hover{color:var(--ink)}
+@media (max-width:720px){.swatches{grid-template-columns:repeat(min(var(--n,10),4),minmax(0,1fr));border-top:1px solid var(--line)}.swatch{border-bottom:1px solid var(--line)}.chip{height:220px}.lb{padding:3.75rem 0 5rem}}
 
 /* The result: photo beside its controls, stacked on narrow screens */
 .bench{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 3rem;align-items:start}
@@ -91,6 +119,7 @@ body.dragging .dropveil{opacity:1}
 .pick button{background:none;border:0;padding:.4rem 0;cursor:pointer;color:var(--muted);font-size:13px}
 .pick button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
 .pick button:hover{color:var(--ink)}
+.finger{display:none}
 
 .actions{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center}
 .btn{background:none;border:0;padding:0;cursor:pointer;font-size:13px;color:var(--ink)}
@@ -130,7 +159,9 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
   .pick button{padding:.7rem .35rem;margin:0 -.1rem}
   .solid{padding:.7rem 1.4rem;font-size:15px}
   .btn{padding:.6rem 0;font-size:15px}.actions{gap:.25rem 1.5rem}
-  .mouse{display:none}
+  .mouse{display:none}.finger{display:inline}
+  .stepper{font-size:15px}.stepper button{width:44px;height:44px;font-size:18px}
+  .views a{padding:.5rem 0;margin:-.5rem 0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -139,7 +170,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 <div class="dropveil" aria-hidden="true"></div>
 
 <header class="intro col">
-<div><h1>Exposure</h1><p>Turn the camera data inside a photo into its caption.</p></div>
+<div><h1 class="sr">Exposure and Within</h1><nav class="views" aria-label="View"><a href="#exposure">Exposure</a><a href="#within">Within</a></nav><p id="tagline">Turn the camera data inside a photo into its caption.</p></div>
 <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode"></button>
 </header>
 
@@ -148,12 +179,12 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
     <p class="invite" id="invite-t">Every photo remembers how it was taken. Choose one and read it.</p>
     <button type="button" class="solid" id="choose">Choose photos</button>
     <p class="hint mouse">or drop them anywhere on this page</p>
-    <p class="hint low">Use the original from your camera or phone. Copies from WhatsApp and Instagram have usually lost their data.</p>
+    <p class="hint low" id="low">Use the original from your camera or phone. Copies from WhatsApp and Instagram have usually lost their data.</p>
   </section>
   <input type="file" id="file" accept="image/*,.heic,.heif" multiple class="sr" aria-hidden="true" tabindex="-1">
 
   <section id="result" hidden>
-    <div class="bench">
+    <div class="bench" id="e-view">
       <div class="stage" id="stage">
         <canvas id="view" role="img"></canvas>
         <div class="strip" id="strip" role="group" aria-label="Your photos" hidden></div>
@@ -183,16 +214,31 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
           <details><summary>Everything in the file</summary><div id="all"></div></details>
         </div>
         <div class="actions">
-          <button type="button" class="btn quiet" id="add">Add photos</button>
-          <button type="button" class="btn quiet" id="remove">Remove this one</button>
+          <button type="button" class="btn quiet" data-do="add">Add photos</button>
+          <button type="button" class="btn quiet" data-do="remove">Remove this one</button>
         </div>
       </div>
+    </div>
+    <div id="w-view" hidden>
+      <div class="plate" id="plate"><button type="button" id="open" aria-label="Open the image full size"><img id="shot" alt="The image you shared"></button></div>
+      <div class="spine" id="spine" aria-hidden="true"></div>
+      <div class="head"><h3>Colours found within</h3><p><span class="mouse">click</span><span class="finger">tap</span> a colour to copy its hex</p></div>
+      <div class="swatches" id="swatches"></div>
+      <div class="controls">
+        <div class="stepper" role="group" aria-label="Number of colours"><span>Colours</span><button type="button" id="minus" aria-label="Fewer colours">–</button><span id="count" aria-live="polite">10</span><button type="button" id="plus" aria-label="More colours">+</button></div>
+        <div class="actions"><button type="button" class="solid" id="card">Save the card</button><button type="button" class="btn quiet" data-do="add">Add photos</button><button type="button" class="btn quiet" data-do="remove">Remove this one</button></div>
+      </div>
+      <p class="note">These colours were found within your image, and returned to you with care.</p>
     </div>
   </section>
   <p class="status" id="status" role="status"></p>
 </main>
 
 <footer class="col"><span>Your photos never leave this browser.</span><a href="https://github.com/gundaIf/exposure" target="_blank" rel="noopener">Source</a></footer>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="The image, full size" hidden>
+  <button type="button" class="lb-x" id="lbx">close</button><img id="lbi" alt="The image you shared, full size">
+  <div class="lb-meta"><span id="lbm"></span><span class="lb-strip" id="lbs" aria-hidden="true"></span></div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -543,16 +589,274 @@ function paint(canvas, pic, L, width, o){
   }
 }
 
-/* ============ 5. The page ============ */
+/* ============ 5. Within: the colours ============
+   The engine is the one from github.com/gundaIf/within, unchanged. */
+
+const Within = (() => {
+/* ---------- colour math: sRGB -> Lab ---------- */
+function srgbToLin(c){ c/=255; return c<=0.04045 ? c/12.92 : Math.pow((c+0.055)/1.055,2.4); }
+function rgbToLab(r,g,b){
+  r=srgbToLin(r); g=srgbToLin(g); b=srgbToLin(b);
+  let x=r*0.4124+g*0.3576+b*0.1805, y=r*0.2126+g*0.7152+b*0.0722, z=r*0.0193+g*0.1192+b*0.9505;
+  const xn=0.95047,yn=1,zn=1.08883, f=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;
+  const fx=f(x/xn),fy=f(y/yn),fz=f(z/zn);
+  return [116*fy-16, 500*(fx-fy), 200*(fy-fz)];
+}
+const chroma = lab => Math.hypot(lab[1],lab[2]);
+const de76 = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const hex = (r,g,b) => "#" + [r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("").toUpperCase();
+const lumOf = (r,g,b) => (0.299*r + 0.587*g + 0.114*b) / 255;
+const INK = "#111111", CREAM = "#FAFAF7";
+const labelInkFor = rgb => lumOf(...rgb) > 0.58 ? INK : CREAM;   // legible label on a column
+
+/* ---------- curated pigment / tonal vocabulary ---------- */
+const NAMES = {
+ "Vermilion":"E34234","Cadmium Red":"D6212C","Scarlet":"C0362C","Crimson":"9E2136","Alizarin Crimson":"8E2431",
+ "Carmine":"8C0E22","Rose Madder":"A3475A","Terracotta":"C56A4E","Brick":"9C4A3C","Rust":"9E4A2E",
+ "Venetian Red":"9E3A2C","Tuscan Red":"7C3B34","Oxblood":"6B2A28","Maroon":"5A2A2A","Rosewood":"6E3A34",
+ "Coral":"E4796B","Salmon":"E39082","Cinnabar":"C24A34",
+ "Blush":"D8A9AC","Dusty Rose":"C08A94","Old Rose":"B37A82","Ash Rose":"B48C90","Antique Pink":"C6928E",
+ "Flesh":"E4B49E","Peach":"E7B79E","Clay":"B48478","Rose Quartz":"D4A6AC",
+ "Yellow Ochre":"C99B45","Naples Ochre":"C99B3B","Raw Sienna":"B67C3E","Burnt Sienna":"96502E","Raw Umber":"7A5A38",
+ "Burnt Umber":"5C3A25","Van Dyke Brown":"4A342A","Sepia":"5A4632","Umber":"6B4E32","Bronze":"7C6A3E",
+ "Amber":"C08A2E","Copper":"A9603C","Chestnut":"7A4A34","Russet":"7E4A32","Tobacco":"6E5236",
+ "Fawn":"C9A57E","Sand":"D8C29A","Buff":"D8C79E","Khaki":"A99A6A","Camel":"C19A6B","Tan":"B99172",
+ "Caramel":"A9743E","Ginger":"A55C2E","Coffee":"4B3621","Chocolate":"3D2B1F","Mahogany":"6B3A2A",
+ "Walnut":"5B4636","Wheat":"DCC79A","Brown Ochre":"8C7440","Ochre":"C99A34",
+ "Gold":"C9A227","Old Gold":"C0A54A","Goldenrod":"C99A2E","Mustard":"C9A93C","Honey":"D6A94C",
+ "Straw":"D6C877","Flax":"D3C27A","Citron":"C6C24E","Antique Gold":"B48B2E","Naples Yellow":"EED9A0",
+ "Cream":"EFE6C8","Ivory":"EDE6D0",
+ "Olive":"6B6A2E","Olive Drab":"5A5A34","Moss":"6A7A46","Sage":"9AA98E","Sap Green":"4E6B34",
+ "Terre Verte":"5A6E52","Earth Green":"566A44","Fern":"4E6B44","Forest Green":"24503A","Pine":"1F4A34",
+ "Bottle Green":"143C2C","Viridian":"3A7A63","Emerald":"2E7D5B","Malachite":"2E6E52","Jade":"4E8B6E",
+ "Celadon":"A9C2A6","Verdigris":"5FA08C","Spruce":"2E4A40","Pistachio":"B7C48E","Green Earth":"6E7A52","Reseda":"8A946A",
+ "Prussian Blue":"1E3A4C","Payne's Grey":"3A4A54","Slate Blue":"4A5A6E","Greyish Azure":"607080","Steel Blue":"4E6B82",
+ "Denim":"3E5A78","Indigo":"2E3A5C","Navy":"23324A","Cobalt":"2E4A8C","Ultramarine":"33418C",
+ "Cerulean":"2E6E9E","Azure":"3E7CA8","Sky":"8FB3CC","Powder Blue":"B7CBD8","Teal":"26666A",
+ "Petrol":"26565C","Peacock":"1F5A6E","Ice":"CBD8DC","Dusk":"6A7E92",
+ "Mauve":"9A7C9A","Plum":"6E3A5A","Aubergine":"4A2A3A","Violet":"6A4A8C","Amethyst":"7A5A8C",
+ "Lilac":"B7A6C8","Heather":"9A8AA6","Wine":"5A2A3C","Orchid":"A96EA9"
+};
+const NAME_LABS = Object.entries(NAMES).map(([n,h])=>({
+  n, lab: rgbToLab(parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16))
+}));
+const ROMAN = ["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+
+function greyName(lab){
+  const L=lab[0], b=lab[2];
+  if(L<11) return "Black";
+  if(L<20) return "Soft Black";
+  if(L<32) return "Charcoal";
+  if(L<44) return "Graphite";
+  if(L<56) return "Slate Grey";
+  if(L<70) return b>=1.5 ? "Warm Grey" : b<=-1.5 ? "Cool Grey" : "Grey";
+  if(L<82) return "Ash";
+  if(L<90) return "Pearl";
+  return "Chalk";
+}
+function nameOne(rgb){
+  const lab = rgbToLab(rgb[0],rgb[1],rgb[2]);
+  if(chroma(lab) < 9) return greyName(lab);
+  let best=null, bd=1e9;
+  for(const e of NAME_LABS){ const d=de76(lab,e.lab); if(d<bd){ bd=d; best=e; } }
+  const dL = lab[0]-best.lab[0], dC = chroma(lab)-chroma(best.lab);
+  let mod = "";
+  if(dL <= -15) mod = "Dark ";
+  else if(dL >= 16) mod = "Light ";
+  else if(dC <= -14) mod = "Muted ";
+  if(/^(Black|Soft Black|Charcoal|Ivory|Cream|Chalk|Naples Yellow)/.test(best.n)) mod = "";
+  return mod + best.n;
+}
+function namePalette(rgbs){
+  const raw = rgbs.map(nameOne);
+  const counts = {}; raw.forEach(n=>counts[n]=(counts[n]||0)+1);
+  const seen = {};
+  return raw.map(n=>{ if(counts[n]>1){ seen[n]=(seen[n]||0)+1; return n+" "+ROMAN[seen[n]]; } return n; });
+}
+
+/* ---------- extraction: median cut, weighted by region size ---------- */
+function medianCut(pixels, target){
+  let boxes = [pixels];
+  const stat = box => {
+    let rmin=255,rmax=0,gmin=255,gmax=0,bmin=255,bmax=0;
+    for(const p of box){
+      if(p[0]<rmin)rmin=p[0]; if(p[0]>rmax)rmax=p[0];
+      if(p[1]<gmin)gmin=p[1]; if(p[1]>gmax)gmax=p[1];
+      if(p[2]<bmin)bmin=p[2]; if(p[2]>bmax)bmax=p[2];
+    }
+    const rr=rmax-rmin, gr=gmax-gmin, br=bmax-bmin;
+    const ch = rr>=gr && rr>=br ? 0 : gr>=br ? 1 : 2;
+    return { ch, range:Math.max(rr,gr,br), priority:Math.max(rr,gr,br)*Math.pow(box.length,0.75) };
+  };
+  while(boxes.length < target){
+    let bi=-1, bp=-1;
+    for(let i=0;i<boxes.length;i++){
+      if(boxes[i].length<2) continue;
+      const p = stat(boxes[i]).priority;
+      if(p>bp){ bp=p; bi=i; }
+    }
+    if(bi<0) break;
+    const box = boxes[bi], ch = stat(box).ch;
+    box.sort((a,b)=>a[ch]-b[ch]);
+    const mid = box.length>>1;
+    boxes.splice(bi,1, box.slice(0,mid), box.slice(mid));
+  }
+  return boxes.filter(b=>b.length).map(box=>{
+    let r=0,g=0,b=0; for(const p of box){ r+=p[0]; g+=p[1]; b+=p[2]; }
+    const n=box.length; return [r/n,g/n,b/n];
+  });
+}
+function sortPalette(rgbs){
+  const key = rgb => {
+    const lab = rgbToLab(rgb[0],rgb[1],rgb[2]);
+    const c = chroma(lab);
+    let hue = Math.atan2(lab[2],lab[1]) * 180/Math.PI; if(hue<0) hue+=360;
+    const achromatic = c < 12;
+    return { achromatic, hue, L:lab[0] };
+  };
+  return rgbs.map(rgb=>({rgb,k:key(rgb)})).sort((a,b)=>{
+    if(a.k.achromatic!==b.k.achromatic) return a.k.achromatic?1:-1;   // neutrals to the end
+    if(a.k.achromatic) return b.k.L-a.k.L;                            // neutrals dark->light
+    if(Math.abs(a.k.hue-b.k.hue)>4) return a.k.hue-b.k.hue;           // then by hue
+    return b.k.L-a.k.L;
+  }).map(o=>o.rgb);
+}
+
+
+const SITE = "deeeen.xyz";                               // signs the saved card; "" to leave it off
+const setTracking = (ctx, px) => { try { ctx.letterSpacing = px + "px"; } catch (e) {} };
+
+/* The small copy the colours are read from */
+function sample(im){
+  const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, k = Math.min(1, 240/Math.max(W, H));
+  const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(W*k)); c.height = Math.max(1, Math.round(H*k));
+  c.getContext("2d", {willReadFrequently: true}).drawImage(im, 0, 0, c.width, c.height);
+  return c;
+}
+function palette(small, count){
+  const d = small.getContext("2d").getImageData(0, 0, small.width, small.height).data, px = [];
+  for (let i = 0; i < d.length; i += 4) if (d[i+3] >= 128) px.push([d[i], d[i+1], d[i+2]]);
+  const rgbs = sortPalette(medianCut(px, count)).map(c => c.map(Math.round)), names = namePalette(rgbs);
+  return rgbs.map((rgb, i) => ({rgb, hex: hex(...rgb), name: names[i], ink: labelInkFor(rgb)}));
+}
+/* The 2:3 poster */
+function poster(img, colours){
+  const paletteRGB = colours.map(c => c.rgb), paletteNames = colours.map(c => c.name);
+  const S = 2;                      // supersample for crispness
+  const W = 1080, H = 1620;         // 2:3 poster
+  const cv = document.createElement("canvas");
+  cv.width = W*S; cv.height = H*S;
+  const ctx = cv.getContext("2d");
+  ctx.scale(S,S);
+  ctx.textBaseline = "alphabetic";
+  const paper = "#FAFAF7", ink = "#111111", inkSoft = "#8A8A85";
+  const SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+
+  // field
+  ctx.fillStyle = paper; ctx.fillRect(0,0,W,H);
+
+  const M = 84;                     // outer margin
+  const capW = 40;                  // right column reserved for vertical caption
+
+  // ---- image plate ----
+  const plateX = M, plateY = M, plateMaxW = W - M - capW - M, plateMaxH = 760;
+  const ir = img.width/img.height;
+  let iw = plateMaxW, ih = iw/ir;
+  if(ih > plateMaxH){ ih = plateMaxH; iw = ih*ir; }
+  const ix = plateX + (plateMaxW - iw)/2, iy = plateY;
+  ctx.drawImage(img, ix, iy, iw, ih);
+  const plateBottom = iy + ih;
+
+  // ---- right vertical caption (rotated) ----
+  ctx.save();
+  ctx.translate(W - M + 20, plateY + 6);
+  ctx.rotate(Math.PI/2);
+  setTracking(ctx, 3);
+  ctx.font = '500 15px ' + SANS; ctx.fillStyle = ink;
+  ctx.fillText("FOUND WITHIN", 0, 0);
+  ctx.font = '400 13px ' + SANS; ctx.fillStyle = inkSoft;
+  const dateStr = new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}).toUpperCase();
+  const rightTail = SITE ? (dateStr + "   ·   " + SITE.toUpperCase()) : dateStr;
+  ctx.fillText(rightTail, 0, 22);
+  setTracking(ctx, 0);
+  ctx.restore();
+
+  // ---- index spine ----
+  const spineY = plateBottom + 46, spineH = 12, spineX = M, spineW = W - M - capW - M;
+  const seg = spineW / paletteRGB.length;
+  paletteRGB.forEach((rgb,i)=>{ ctx.fillStyle = hex(...rgb); ctx.fillRect(spineX + i*seg, spineY, Math.ceil(seg)+0.5, spineH); });
+
+  // ---- swatch columns with rotated labels ----
+  const colTop = spineY + spineH + 40;
+  const footerH = 92;
+  const colBottom = H - M - footerH;
+  const colH = colBottom - colTop;
+  const colW = spineW / paletteRGB.length;
+  paletteRGB.forEach((rgb,i)=>{
+    const x = spineX + i*colW;
+    ctx.fillStyle = hex(...rgb);
+    ctx.fillRect(x, colTop, Math.ceil(colW)+0.5, colH);
+
+    const onInk = lumOf(...rgb) > 0.56 ? ink : paper;
+    ctx.save();
+    ctx.translate(x + colW/2, colBottom - 22);
+    ctx.rotate(-Math.PI/2);
+    ctx.fillStyle = onInk;
+    ctx.font = '500 24px ' + SANS;
+    ctx.fillText(paletteNames[i], 0, -8);
+    setTracking(ctx, 1.2);
+    ctx.font = '400 15px ' + SANS;
+    ctx.globalAlpha = .82;
+    ctx.fillText(hex(...rgb), 0, 15);
+    ctx.globalAlpha = 1; setTracking(ctx, 0);
+    ctx.restore();
+  });
+
+  // ---- footer line + mark ----
+  const footY = H - M - footerH + 34;
+  ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(spineX, footY, spineW, 1);    // hairline
+  ctx.fillStyle = ink; ctx.font = '500 20px ' + SANS;
+  ctx.fillText("Within", spineX, footY + 40);
+  // blink dot after the name
+  const nameW = ctx.measureText("Within").width;
+  ctx.beginPath(); ctx.arc(spineX + nameW + 14, footY + 33, 5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = inkSoft; ctx.font = '400 17px ' + SANS; ctx.textAlign = "right";
+  ctx.fillText("These colours were found within your image, and returned to you.", spineX + spineW, footY + 40);
+  ctx.textAlign = "left";
+
+  return cv;
+}
+return {sample, palette, poster};
+})();
+
+/* ============ 6. The page ============ */
 
 const touch = matchMedia("(pointer:coarse)").matches;
 const canShare = (() => { try { return touch && !!navigator.canShare && navigator.canShare({files: [new File(["x"], "x.jpg", {type: "image/jpeg"})]}); } catch (e) { return false; } })();
 const opt = {paper: "light", shape: "photo", text: matchMedia("(max-width:600px)").matches ? "l" : "m"};
 try { const s = JSON.parse(localStorage.getItem("exposure") || "{}"); for (const k in opt) if (document.querySelector(`[data-opt=${k}] [data-v="${s[k]}"]`)) opt[k] = s[k]; } catch (e) {}
 
+const VIEWS = {
+  exposure: {line: "Turn the camera data inside a photo into its caption.", invite: "Every photo remembers how it was taken. Choose one and read it.", choose: "Choose photos",
+    low: "Use the original from your camera or phone. Copies from WhatsApp and Instagram have usually lost their data."},
+  within: {line: "Find the colours inside an image, named after real pigments.", invite: "Share an image. We’ll find the colours within it, and return them to you.", choose: "Choose images",
+    low: "A painting, a photograph, a film still, a room you liked."}
+};
+let view = "exposure", count = 10, colours = [], shotUrl = "";
+function setView(){
+  view = location.hash === "#within" ? "within" : "exposure";
+  const v = VIEWS[view], inW = view === "within";
+  document.querySelectorAll(".views a").forEach(a => a.hash === "#" + view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  document.title = inW ? "Within" : "Exposure";
+  $("tagline").textContent = v.line; $("invite-t").textContent = v.invite; $("choose").textContent = v.choose; $("low").textContent = v.low;
+  $("e-view").hidden = inW; $("w-view").hidden = !inW;
+  inW ? $("plate").after($("strip")) : $("stage").append($("strip"));
+  render();
+}
+
 let photos = [], cur = null, pic = null, turn = 0;
 const say = t => { $("status").textContent = t; };
-let tt; const toast = t => { $("toast").textContent = t; $("toast").classList.add("show"); clearTimeout(tt); tt = setTimeout(() => $("toast").classList.remove("show"), 2600); };
+let ids = 0, tt; const toast = t => { $("toast").textContent = t; $("toast").classList.add("show"); clearTimeout(tt); tt = setTimeout(() => $("toast").classList.remove("show"), 2600); };
 
 async function open(files){
   files = [...files]; if (!files.length) return;
@@ -562,7 +866,7 @@ async function open(files){
     say(files.length > 1 ? `Reading ${i+1} of ${files.length}` : "Reading the photo");
     try {
       const buf = await file.arrayBuffer(), data = readExif(buf);
-      const p = {file, blob: file, data, fields: describe(data)};
+      const p = {id: ++ids, file, blob: file, data, fields: describe(data)};
       let got;
       try { got = await loadImg(file); }
       catch (e) {
@@ -570,7 +874,7 @@ async function open(files){
         say("Converting from HEIC. The first one takes a few seconds.");
         p.blob = await heicToJpeg(file); got = await loadImg(p.blob);
       }
-      p.w = got.im.naturalWidth; p.h = got.im.naturalHeight; p.thumb = toCanvas(got.im, 180); got.done();
+      p.w = got.im.naturalWidth; p.h = got.im.naturalHeight; p.thumb = toCanvas(got.im, 180); p.small = Within.sample(got.im); got.done();
       photos.push(p); first = first || p;
     } catch (e) { failed.push(file.name); }
   }
@@ -590,6 +894,7 @@ async function show(p){
 
 function render(){
   if (!cur) return;
+  if (view === "within") return drawColours();
   const cap = captionOf(cur.fields), L = layout(pic.width, pic.height, cap, opt), v = $("view");
   const room = $("stage").clientWidth, side = matchMedia("(min-width:920px)").matches;
   const tall = innerHeight*(side ? .86 : .8) - (photos.length > 1 ? 80 : 0);
@@ -598,6 +903,26 @@ function render(){
   v.style.width = css + "px";
   v.setAttribute("aria-label", "Your photo with its caption: " + ([cap.said, cap.how, cap.when].filter(Boolean).join(". ") || "no caption"));
   document.querySelectorAll(".pick").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", opt[g.dataset.opt] === b.dataset.v)));
+}
+
+function drawColours(){
+  if ($("shot").dataset.of !== String(cur.id)){
+    if (shotUrl) URL.revokeObjectURL(shotUrl);
+    $("shot").src = shotUrl = URL.createObjectURL(cur.blob); $("shot").dataset.of = cur.id;
+  }
+  const key = cur.id + "/" + count;
+  if (colours.key === key) return;
+  colours = Within.palette(cur.small, count); colours.key = key;
+  const bar = () => colours.map(c => { const e = document.createElement("span"); e.style.background = c.hex; return e; });
+  $("spine").replaceChildren(...bar()); $("lbs").replaceChildren(...bar());
+  $("swatches").style.setProperty("--n", colours.length);
+  $("swatches").replaceChildren(...colours.map(c => {
+    const b = document.createElement("button"), chip = document.createElement("span"), cap = document.createElement("span"), hx = document.createElement("span"), nm = document.createElement("span");
+    b.type = "button"; b.className = "swatch"; b.setAttribute("aria-label", `${c.name}, ${c.hex}. Copy hex.`);
+    chip.className = "chip"; chip.style.background = c.hex; cap.className = "cap"; cap.style.color = c.ink; hx.className = "hx"; hx.textContent = c.hex; nm.className = "nm"; nm.textContent = c.name;
+    cap.append(hx, nm); chip.append(cap); b.append(chip); b.onclick = () => copy(c.hex, `Copied ${c.name}, ${c.hex}`); return b;
+  }));
+  $("count").textContent = count; $("minus").disabled = count <= 4; $("plus").disabled = count >= 12;
 }
 
 function drawStrip(){
@@ -643,7 +968,7 @@ function drawAll(){
   $("all").replaceChildren(dl);
 }
 
-/* ============ 6. Taking it away ============ */
+/* ============ 7. Taking it away ============ */
 
 const stem = p => p.file.name.replace(/\.[^.]+$/, "");
 const jpeg = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("export")), "image/jpeg", .94));
@@ -687,18 +1012,32 @@ function html(p){
     + (left ? `    <span>${left}</span>\n` : "") + (c.how ? `    <span>${esc(c.how)}</span>\n` : "") + `  </figcaption>\n</figure>`;
 }
 
+if (canShare) $("card").textContent = "Save or share the card";
 $("save").textContent = canShare ? "Save or share" : "Save image";
 $("save").onclick = () => { const p = cur; deliver("one" + state(p), async () => [await finished(p)], "Saved"); };
 $("saveAll").onclick = () => deliver("all" + photos.map(state), async () => { const out = []; for (const p of photos) out.push(await finished(p)); return out; }, `Saved ${photos.length} images`);
 $("clean").onclick = () => { const p = cur; deliver("clean" + photos.indexOf(p), async () => [new File([await jpeg(pic)], stem(p) + "-clean.jpg", {type: "image/jpeg"})], "Saved without any data"); };
 $("copy").onclick = () => { const c = captionOf(cur.fields), t = [c.said, c.how, c.when].filter(Boolean).join("\n"); t ? copy(t, "Caption copied") : toast("The caption is empty."); };
 $("html").onclick = () => copy(html(cur), "HTML copied");
-$("remove").onclick = () => {
+const removeOne = () => {
   const i = photos.indexOf(cur); photos.splice(i, 1); ready = null; say("");
   if (photos.length) show(photos[Math.min(i, photos.length - 1)]);
   else { turn++; cur = pic = null; $("result").hidden = true; $("empty").hidden = false; $("choose").focus(); }
 };
-$("choose").onclick = $("add").onclick = () => $("file").click();
+$("choose").onclick = () => $("file").click();
+document.querySelectorAll("[data-do]").forEach(b => b.onclick = b.dataset.do === "add" ? () => $("file").click() : removeOne);
+
+$("minus").onclick = () => { count = Math.max(4, count - 1); render(); };
+$("plus").onclick = () => { count = Math.min(12, count + 1); render(); };
+$("card").onclick = () => { const p = cur, set = colours, im = pic; deliver("card" + set.key, async () => {
+  const blob = await new Promise((res, rej) => Within.poster(im, set).toBlob(b => b ? res(b) : rej(new Error("export")), "image/png"));
+  return [new File([blob], stem(p) + "-within.png", {type: "image/png"})];
+}, "Saved. The card is yours."); };
+$("open").onclick = () => { $("lbi").src = shotUrl; $("lbm").textContent = `${cur.w} × ${cur.h}`; $("lb").hidden = false; document.body.style.overflow = "hidden"; $("lbx").focus(); };
+const shut = () => { $("lb").hidden = true; document.body.style.overflow = ""; $("open").focus(); };
+$("lbx").onclick = $("lbi").onclick = shut;
+addEventListener("keydown", e => { if ($("lb").hidden) return; if (e.key === "Escape") shut(); if (e.key === "Tab"){ e.preventDefault(); $("lbx").focus(); } });
+addEventListener("hashchange", setView);
 $("file").onchange = e => { const f = [...e.target.files]; e.target.value = ""; open(f); };
 
 document.querySelectorAll(".pick button").forEach(b => b.onclick = () => {
@@ -716,6 +1055,7 @@ $("theme-toggle").onclick = () => {
   const r = document.documentElement, next = r.getAttribute("data-theme") === "dark" ? "light" : "dark";
   r.setAttribute("data-theme", next); try { localStorage.setItem("theme", next); } catch (e) {}
 };
+setView();
 </script>
 </body>
 </html>

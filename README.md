@@ -1,12 +1,16 @@
-# Exposure
+# Exposure and Within
 
-Turn the camera data inside a photo into its caption.
+Two readings of the same photo. Add it once and switch between them.
 
-- Site: https://gundaif.github.io/exposure/
+- **Exposure** turns the camera data inside a photo into its caption.
+- **Within** finds the colours inside it and names them after real pigments.
 
-Choose a photo and Exposure reads what the camera saved in it, sets it as a caption, and gives you back a finished image. It works in the browser on phones, iPads and computers. Photos are never uploaded.
+- Exposure: https://gundaif.github.io/exposure/
+- Within: https://gundaif.github.io/exposure/#within
 
-## What goes in the caption
+Both work in the browser on phones, iPads and computers. Photos are never uploaded.
+
+## Exposure: what goes in the caption
 
 - The brand's logo and the model, with the lens when it adds something
 - The date
@@ -16,6 +20,10 @@ Choose a photo and Exposure reads what the camera saved in it, sets it as a capt
 Anything can be edited, switched off or typed in by hand.
 
 On phones the focal length is the 35 mm equivalent, and aperture starts switched off because it is fixed on most of them. Location is never shown unless you turn it on, and saved images carry no hidden data at all.
+
+## Within: the colours
+
+Pick 4 to 12 colours, tap one to copy its hex, or save them as a poster. The colour and naming code comes unchanged from [gundaIf/within](https://github.com/gundaIf/within), which explains how it works.
 
 ## What it opens
 
