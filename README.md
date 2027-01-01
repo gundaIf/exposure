@@ -8,7 +8,7 @@ Choose a photo and Exposure reads what the camera saved in it, sets it as a capt
 
 ## What goes in the caption
 
-- The camera or phone, and the lens when it adds something
+- The brand's logo and the model, with the lens when it adds something
 - The date
 - Focal length, aperture, shutter speed and ISO
 - Exposure compensation and flash, only if they were used
@@ -22,6 +22,12 @@ On phones the focal length is the 35 mm equivalent, and aperture starts switched
 JPEG, HEIC, PNG and WebP. Raw files don't work yet.
 
 Use originals. Copies from WhatsApp, Instagram and screenshots have usually lost their data.
+
+## Logos
+
+Apple, Canon, DJI, Fujifilm, Google, Honor, Huawei, Leica, Motorola, Nikon, Nokia, OnePlus, Oppo, Panasonic, Ricoh, Samsung, Sony, Vivo and Xiaomi. Other brands are written out. Type a brand's name in the Brand row and its logo appears.
+
+The marks come from [Simple Icons](https://simpleicons.org) (CC0), [theSVG](https://thesvg.org) (Canon, MIT) and Wikimedia Commons (Ricoh). They are trademarks of their owners, used only to say what took the photo.
 
 ## Run it
 
