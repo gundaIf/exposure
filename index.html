@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exposure · Deen’s Plot</title>
+<meta name="description" content="Turn the camera data inside a photo into its caption. Nothing leaves your browser.">
+<meta property="og:title" content="Exposure">
+<meta property="og:description" content="Turn the camera data inside a photo into its caption.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gundaif.github.io/exposure/">
+<meta name="theme-color" content="#fafaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+(function () {
+  var root = document.documentElement;
+  try {
+    var t = localStorage.getItem('theme');
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    root.setAttribute('data-theme', t || (prefersDark ? 'dark' : 'light'));
+  } catch (e) { root.setAttribute('data-theme', 'light'); }
+})();
+</script>
+<style>
+/* Tokens: Deen's Plot design system */
+:root,[data-theme=light]{--paper:#fafaf7;--ink:#111111;--accent:#111111;--muted:#8a8a85;--line:rgba(0,0,0,.12);--stage:rgba(0,0,0,.03);--toggle-track:rgba(17,17,17,.35);--toggle-fill:rgba(17,17,17,0);--toggle-dot:rgba(17,17,17,.5);color-scheme:light}
+[data-theme=dark]{--paper:#141413;--ink:#eaeae5;--accent:#eaeae5;--muted:#8e8e88;--line:rgba(255,255,255,.14);--stage:rgba(255,255,255,.04);--toggle-track:rgba(234,234,229,.5);--toggle-fill:rgba(234,234,229,.15);--toggle-dot:rgba(234,234,229,.9);color-scheme:dark}
+:root{--font-sans:"Helvetica Neue",Helvetica,Arial,sans-serif;--gutter:1.5rem;--wide:min(1180px,calc(100% - 2 * var(--gutter)))}
+*{box-sizing:border-box}
+html{font-family:var(--font-sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);background:var(--paper);min-height:100vh;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+a{color:var(--accent);text-decoration:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:1px solid currentColor;outline-offset:4px}
+[hidden]{display:none!important}
+.col{width:var(--wide);margin-left:auto;margin-right:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.site-header{display:flex;gap:.25rem 1.25rem;align-items:center;justify-content:space-between;padding:clamp(2rem,8vh,5rem) 0 1rem;border-bottom:1px solid var(--line)}
+.site-title{margin:0;font-size:15px;font-weight:500}
+.site-title a{color:var(--ink);display:inline-flex;align-items:center;gap:.45em}
+.blink{display:inline-block;width:.5em;height:.5em;border-radius:50%;background:currentColor;animation:blink 2.4s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.12}}
+.site-nav{display:flex;gap:1rem;align-items:center}
+.site-nav a{color:var(--muted)}.site-nav a:hover{color:var(--ink)}
+.theme-toggle{position:relative;width:17.5px;height:8.75px;padding:0;border:1px solid var(--toggle-track);border-radius:999px;background:var(--toggle-fill);cursor:pointer}
+.theme-toggle::before{content:"";position:absolute;inset:-18px -14px}
+.theme-toggle::after{content:"";position:absolute;top:50%;left:1.25px;width:5px;height:5px;border-radius:50%;background:var(--toggle-dot);transform:translateY(-50%);transition:left .2s ease}
+[data-theme=dark] .theme-toggle::after{left:calc(100% - 6.25px)}
+
+.intro{margin:3rem auto 2.5rem}
+.intro h2{margin:0 0 .25rem;font-size:25.6px;line-height:1.2;font-weight:500;letter-spacing:-.01em}
+.intro p{margin:0;font-size:13px;color:var(--muted)}
+
+#empty{border:1px solid var(--line);background:var(--stage);padding:clamp(3rem,12vh,7rem) 1.5rem;text-align:center}
+.invite{font-size:19px;line-height:1.4;max-width:28ch;margin:0 auto 1.5rem;text-wrap:balance}
+.solid{background:none;border:1px solid var(--ink);padding:.45rem 1.1rem;cursor:pointer;font-size:13px;color:var(--ink);border-radius:0;transition:background-color .15s,color .15s}
+.solid:hover,.solid:focus-visible{background:var(--ink);color:var(--paper)}
+.solid:disabled{opacity:.4;cursor:default}
+.hint{font-size:13px;color:var(--muted);margin:1rem auto 0;max-width:46ch}
+.hint.low{margin-top:2.5rem}
+body.dragging #empty{border-color:var(--ink)}
+.dropveil{position:fixed;inset:12px;border:1px solid var(--ink);z-index:5;pointer-events:none;opacity:0;transition:opacity .2s ease}
+body.dragging .dropveil{opacity:1}
+
+/* The result: photo beside its controls, stacked on narrow screens */
+.bench{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 3rem;align-items:start}
+.stage{position:sticky;top:1.5rem;min-width:0}
+#view{display:block;margin:0 auto;border:1px solid var(--line);max-width:100%}
+.strip{display:flex;gap:8px;margin:1rem 0 0;padding:4px 2px;overflow-x:auto;justify-content:safe center}
+.strip button{flex:none;padding:0;border:0;background:none;cursor:pointer;opacity:.45;transition:opacity .15s}
+.strip button[aria-pressed=true],.strip button:hover{opacity:1}
+.strip button:focus-visible{outline-offset:2px}
+.strip canvas{display:block;height:52px;width:auto}
+
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:1em;padding-bottom:.5rem;border-bottom:1px solid var(--line)}
+.head h3{margin:0;font-size:11px;font-weight:400;color:var(--muted)}
+.head p{margin:0;font-size:11px;color:var(--muted)}
+.block{margin:0 0 2rem}
+.note{font-size:13px;color:var(--muted);margin:.75rem 0 0}
+
+.field{display:grid;grid-template-columns:22px 92px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line);min-height:36px;font-size:13px}
+.field label{color:var(--muted);cursor:pointer;align-self:stretch;display:flex;align-items:center}
+.field.on label{color:var(--ink)}
+.tick{appearance:none;-webkit-appearance:none;width:11px;height:11px;margin:0;border:1px solid var(--muted);border-radius:50%;cursor:pointer;background:none}
+.tick:checked{background:var(--ink);border-color:var(--ink)}
+.field input[type=text]{width:100%;min-width:0;border:0;background:none;padding:.4rem 0;text-align:right;border-radius:0;color:var(--muted);text-overflow:ellipsis}
+.field.on input[type=text]{color:var(--ink)}
+.field input[type=text]:focus{outline:none;box-shadow:inset 0 -1px var(--ink);text-align:left}
+.field input::placeholder{color:var(--muted);opacity:.7}
+
+.pick{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);min-height:36px;font-size:13px;color:var(--muted)}
+.pick div{display:flex;gap:1.1rem}
+.pick button{background:none;border:0;padding:.4rem 0;cursor:pointer;color:var(--muted);font-size:13px}
+.pick button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.pick button:hover{color:var(--ink)}
+
+.actions{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center}
+.btn{background:none;border:0;padding:0;cursor:pointer;font-size:13px;color:var(--ink)}
+.btn.quiet{color:var(--muted)}
+.btn:hover,.btn:focus-visible{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+
+details{border-bottom:1px solid var(--line);font-size:13px}
+details:first-of-type{border-top:1px solid var(--line)}
+summary{cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:space-between;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--muted)}
+details[open] summary::after{content:"–"}
+details p{margin:0 0 .75rem;color:var(--muted)}
+details .actions{padding-bottom:1rem}
+dl{margin:0 0 1rem;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:.2rem 1rem}
+dt{color:var(--muted)}dd{margin:0;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+
+.status{font-size:13px;color:var(--muted);min-height:1.6em;margin:1.5rem 0 0}
+footer{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin-top:4rem!important;padding:1rem 0 calc(2.5rem + env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+footer span{margin-right:auto}
+footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(1.5rem + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--paper);border:1px solid var(--line);padding:.5rem 1rem;font-size:13px;z-index:30;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;width:max-content;max-width:calc(100% - 3rem)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:919px){
+  .bench{display:block}.stage{position:static;margin-bottom:2rem}
+  .bench .panel{max-width:620px;margin:0 auto}
+}
+@media (max-width:480px){.intro{margin:2.25rem auto 2rem}:root{--gutter:1.25rem}}
+/* Fingers: taller rows, and 16px inputs so iOS doesn't zoom in */
+@media (pointer:coarse){
+  .field,.pick,.pick button,summary{min-height:46px;font-size:15px}
+  .field{grid-template-columns:30px 96px minmax(0,1fr)}
+  .field input[type=text]{font-size:16px;padding:.6rem 0}
+  .tick{width:15px;height:15px}
+  .tick::before{content:"";display:block;width:44px;height:44px;margin:-15px}
+  .pick button{padding:.7rem .35rem;margin:0 -.1rem}
+  .solid{padding:.7rem 1.4rem;font-size:15px}
+  .btn{padding:.6rem 0;font-size:15px}.actions{gap:.25rem 1.5rem}
+  .mouse{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="dropveil" aria-hidden="true"></div>
+
+<header class="site-header col">
+<h1 class="site-title"><a href="https://deeeen.xyz/">Deen’s Plot <span class="blink" aria-hidden="true"></span></a></h1>
+<nav class="site-nav"><a href="https://deeeen.xyz/">Home</a><button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode"></button></nav>
+</header>
+
+<section class="intro col"><h2>Exposure</h2><p>Turn the camera data inside a photo into its caption.</p></section>
+
+<main class="col">
+  <section id="empty" aria-labelledby="invite-t">
+    <p class="invite" id="invite-t">Every photo remembers how it was taken. Choose one and read it.</p>
+    <button type="button" class="solid" id="choose">Choose photos</button>
+    <p class="hint mouse">or drop them anywhere on this page</p>
+    <p class="hint low">Use the original from your camera or phone. Copies from WhatsApp and Instagram have usually lost their data.</p>
+  </section>
+  <input type="file" id="file" accept="image/*,.heic,.heif" multiple class="sr" aria-hidden="true" tabindex="-1">
+
+  <section id="result" hidden>
+    <div class="bench">
+      <div class="stage" id="stage">
+        <canvas id="view" role="img"></canvas>
+        <div class="strip" id="strip" role="group" aria-label="Your photos" hidden></div>
+      </div>
+      <div class="panel">
+        <div class="block">
+          <div class="head"><h3>Caption</h3><p id="scope"></p></div>
+          <div id="fields"></div>
+          <p class="note" id="note" hidden></p>
+        </div>
+        <div class="block">
+          <div class="head"><h3>Frame</h3></div>
+          <div class="pick" role="group" aria-label="Paper" data-opt="paper"><span>Paper</span><div><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
+          <div class="pick" role="group" aria-label="Shape" data-opt="shape"><span>Shape</span><div><button type="button" data-v="photo">Same as photo</button><button type="button" data-v="45">4:5</button></div></div>
+          <div class="pick" role="group" aria-label="Text size" data-opt="text"><span>Text</span><div><button type="button" data-v="s">Small</button><button type="button" data-v="m">Medium</button><button type="button" data-v="l">Large</button></div></div>
+        </div>
+        <div class="block actions">
+          <button type="button" class="solid" id="save">Save image</button>
+          <button type="button" class="btn" id="saveAll" hidden>Save all</button>
+          <button type="button" class="btn" id="copy">Copy caption</button>
+        </div>
+        <div class="block">
+          <details><summary>For a website</summary>
+            <p>A copy of the photo with its data and location removed, and the HTML to set the caption under it.</p>
+            <div class="actions"><button type="button" class="btn" id="clean">Save clean photo</button><button type="button" class="btn" id="html">Copy HTML</button></div>
+          </details>
+          <details><summary>Everything in the file</summary><div id="all"></div></details>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn quiet" id="add">Add photos</button>
+          <button type="button" class="btn quiet" id="remove">Remove this one</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p class="status" id="status" role="status"></p>
+</main>
+
+<footer class="col"><span>Your photos never leave this browser.</span><a href="https://github.com/gundaIf/exposure" target="_blank" rel="noopener">Source</a></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ============ 1. Reading the data ============
+   readExif(ArrayBuffer) -> {ifd0, exif, gps} keyed by tag number, or null. */
+
+function findTiff(buf){
+  const b = new Uint8Array(buf), v = new DataView(buf), n = b.length;
+  const isTiff = o => o + 8 <= n && ((b[o]===0x49&&b[o+1]===0x49&&b[o+2]===0x2A&&b[o+3]===0) || (b[o]===0x4D&&b[o+1]===0x4D&&b[o+2]===0&&b[o+3]===0x2A));
+  const isExif = o => b[o]===0x45&&b[o+1]===0x78&&b[o+2]===0x69&&b[o+3]===0x66&&b[o+4]===0&&b[o+5]===0;
+  if (isTiff(0)) return 0;
+  if (b[0]===0xFF && b[1]===0xD8){                       // JPEG: walk the segments
+    let o = 2;
+    while (o + 4 < n){
+      if (b[o] !== 0xFF){ o++; continue; }
+      const m = b[o+1];
+      if (m === 0xFF){ o++; continue; }
+      if (m === 0xDA || m === 0xD9) break;
+      if (m === 0xE1 && isExif(o+4) && isTiff(o+10)) return o + 10;
+      o += 2 + v.getUint16(o+2);
+    }
+    return -1;
+  }
+  for (let o = 0; o < n - 14; o++)                       // HEIC, WebP, PNG, AVIF: find the block
+    if (b[o]===0x45 && isExif(o) && isTiff(o+6)) return o + 6;
+  for (let o = 0; o < n - 8; o++)
+    if ((b[o]===0x49||b[o]===0x4D) && isTiff(o) && v.getUint32(o+4, b[o]===0x49) === 8) return o;
+  return -1;
+}
+
+function readExif(buf){
+  const base = findTiff(buf);
+  if (base < 0) return null;
+  const v = new DataView(buf, base), le = v.getUint8(0) === 0x49, N = v.byteLength;
+  const size = [0,1,1,2,4,8,1,1,2,4,8,4,8];
+  function ifd(at){
+    const out = {};
+    if (!at || at + 2 > N) return out;
+    const count = v.getUint16(at, le);
+    for (let i = 0; i < count; i++){
+      const e = at + 2 + i*12;
+      if (e + 12 > N) break;
+      const tag = v.getUint16(e, le), type = v.getUint16(e+2, le), c = v.getUint32(e+4, le), sz = size[type];
+      if (!sz || c === 0 || c > 1e6) continue;
+      const p = sz*c <= 4 ? e + 8 : v.getUint32(e+8, le);
+      if (p + sz*c > N) continue;
+      if (type === 2){
+        const a = new Uint8Array(buf, base + p, c), z = a.indexOf(0);
+        out[tag] = new TextDecoder().decode(z < 0 ? a : a.subarray(0, z)).trim();
+        continue;
+      }
+      if (c > 64){ out[tag] = {bytes: sz*c}; continue; }
+      const vals = [];
+      for (let j = 0; j < c; j++){
+        const q = p + j*sz;
+        vals.push(type===3 ? v.getUint16(q,le) : type===4 ? v.getUint32(q,le) : type===8 ? v.getInt16(q,le) : type===9 ? v.getInt32(q,le)
+          : type===5 ? v.getUint32(q,le)/v.getUint32(q+4,le) : type===10 ? v.getInt32(q,le)/v.getInt32(q+4,le)
+          : type===11 ? v.getFloat32(q,le) : type===12 ? v.getFloat64(q,le) : v.getUint8(q));
+      }
+      out[tag] = c === 1 ? vals[0] : vals;
+    }
+    return out;
+  }
+  try {
+    const ifd0 = ifd(v.getUint32(4, le));
+    return {ifd0, exif: ifd(ifd0[0x8769]), gps: ifd(ifd0[0x8825])};
+  } catch (e) { return null; }
+}
+
+/* ============ 2. Turning it into words ============ */
+
+const NAMES = {
+  // Samsung, by the part of the code that doesn't change with region
+  G970:"Galaxy S10e",G973:"Galaxy S10",G975:"Galaxy S10+",N970:"Galaxy Note10",N975:"Galaxy Note10+",
+  G980:"Galaxy S20",G981:"Galaxy S20",G985:"Galaxy S20+",G986:"Galaxy S20+",G988:"Galaxy S20 Ultra",G780:"Galaxy S20 FE",G781:"Galaxy S20 FE",
+  N980:"Galaxy Note20",N981:"Galaxy Note20",N985:"Galaxy Note20 Ultra",N986:"Galaxy Note20 Ultra",
+  G990:"Galaxy S21 FE",G991:"Galaxy S21",G996:"Galaxy S21+",G998:"Galaxy S21 Ultra",
+  S901:"Galaxy S22",S906:"Galaxy S22+",S908:"Galaxy S22 Ultra",S711:"Galaxy S23 FE",S911:"Galaxy S23",S916:"Galaxy S23+",S918:"Galaxy S23 Ultra",
+  S721:"Galaxy S24 FE",S921:"Galaxy S24",S926:"Galaxy S24+",S928:"Galaxy S24 Ultra",S931:"Galaxy S25",S936:"Galaxy S25+",S937:"Galaxy S25 Edge",S938:"Galaxy S25 Ultra",
+  F711:"Galaxy Z Flip3",F721:"Galaxy Z Flip4",F731:"Galaxy Z Flip5",F741:"Galaxy Z Flip6",F926:"Galaxy Z Fold3",F936:"Galaxy Z Fold4",F946:"Galaxy Z Fold5",F956:"Galaxy Z Fold6",
+  A528:"Galaxy A52s",A536:"Galaxy A53",A546:"Galaxy A54",A556:"Galaxy A55",A346:"Galaxy A34",A356:"Galaxy A35"
+};
+const PHONES = /^(apple|google|samsung|xiaomi|redmi|poco|oppo|oneplus|vivo|iqoo|realme|motorola|nothing|huawei|honor|hmd|infinix|tecno)\b/i;
+const ok = n => typeof n === "number" && isFinite(n) && n > 0;
+const trim = (n, d) => String(+n.toFixed(d));
+
+function isPhone(make, model){
+  if (/^samsung/i.test(make)) return /^(SM-|Galaxy)/i.test(model);
+  if (/^sony/i.test(make)) return /^(XQ-|SO-|Xperia)/i.test(model);
+  return PHONES.test(make) || /^(iPhone|iPad|Pixel)/.test(model);
+}
+
+function cameraName(make = "", model = ""){
+  let m = model.trim();
+  if (!m) return "";
+  const sm = m.match(/^SM-([A-Z]\d{3})/i);
+  if (sm) return NAMES[sm[1].toUpperCase()] || "Samsung " + m;
+  const roman = ["","","II","III","IV","V","VI"];
+  const sony = m.match(/^ILCE-(\d+[RSC]*)(?:M(\d))?[A-Z]?$/);
+  if (sony) return ("Sony α" + sony[1] + " " + (roman[sony[2]] || "")).trim();
+  if (/^nikon/i.test(make)) return m.replace(/^NIKON /, "Nikon ").replace(/Z (\d)/, "Z$1").replace(/_(\d)$/, (_, d) => " " + roman[d]);
+  if (/^(apple|google)/i.test(make)) return m;
+  if (/^OM Digital/i.test(make)) return "OM System " + m;
+  let brand = make.trim().split(/[\s,]+/)[0] || "";
+  if (brand.length > 3 && brand === brand.toUpperCase()) brand = brand[0] + brand.slice(1).toLowerCase();
+  if (brand && m.toLowerCase().startsWith(brand.toLowerCase())) return brand + m.slice(brand.length);
+  return (brand ? brand[0].toUpperCase() + brand.slice(1) + " " : "") + m;
+}
+
+/* Which camera on the phone. Says nothing unless the file settles it. */
+function phoneLens(x, model){
+  const lens = x[0xA434] || "", fl = x[0x829A] && x[0x920A], f = x[0x829D], eq = x[0xA405], zoom = x[0xA404];
+  if (/front/i.test(lens)) return "front camera";
+  if (/^(iPhone|iPad)/.test(model)){
+    if (!/back/i.test(lens) || !ok(fl)) return "";
+    if (fl < 3) return "ultra wide camera";
+    if (fl > 7.4 || (fl >= 5.9 && f >= 2)) return "telephoto camera";
+    return "main camera";
+  }
+  if (!ok(eq)) return "";
+  const native = eq / (ok(zoom) ? Math.max(1, zoom) : 1);
+  if (native <= 18) return "ultra wide camera";
+  if (native >= 45 && !(zoom > 1)) return "telephoto camera";
+  return /back|rear/i.test(lens) && native < 32 ? "main camera" : "";
+}
+
+const THIRDS = [1,1.3,1.6,2,2.5,3,4,5,6,8,10,13,15,20,25,30,40,50,60,80,100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800,16000,20000,25600,32000];
+function shutter(t, phone){
+  if (!ok(t)) return "";
+  if (t >= 0.29) return trim(t, t < 10 ? 1 : 0) + " s";
+  const d = 1/t;
+  if (phone) return "1/" + Number(d.toPrecision(2)) + " s";
+  const near = THIRDS.find(s => Math.abs(s - d)/s < 0.045);
+  return "1/" + (near || Math.round(d)) + " s";
+}
+
+const MONTHS = "January February March April May June July August September October November December".split(" ");
+function dateText(s){
+  const m = /^(\d{4}):(\d\d):(\d\d)(?: (\d\d):(\d\d))?/.exec(s || "");
+  if (!m || +m[1] < 1900 || !MONTHS[m[2]-1] || +m[3] < 1) return "";
+  return `${+m[3]} ${MONTHS[m[2]-1]} ${m[1]}` + (m[4] ? `, ${m[4]}:${m[5]}` : "");
+}
+function placeText(g){
+  const d = a => Array.isArray(a) && a.length === 3 && a.every(isFinite) ? a[0] + a[1]/60 + a[2]/3600 : null;
+  const la = d(g[2]), lo = d(g[4]);
+  if (la === null || lo === null || (!la && !lo)) return "";
+  return `${la.toFixed(4)}° ${g[1] || "N"}, ${lo.toFixed(4)}° ${g[3] || "E"}`;
+}
+
+const FIELDS = [["camera","Camera"],["lens","Lens"],["date","Date"],["focal","Focal length"],["aperture","Aperture"],
+  ["shutter","Shutter"],["iso","ISO"],["ev","Compensation"],["flash","Flash"],["place","Location"]];
+
+function describe(data){
+  const val = {}, on = {};
+  if (data){
+    const {ifd0, exif: x, gps} = data, make = String(ifd0[0x10F] || ""), model = String(ifd0[0x110] || "");
+    const phone = isPhone(make, model);
+    val.camera = cameraName(make, model);
+    const raw = typeof x[0xA434] === "string" ? x[0xA434].replace(/\s+/g, " ").replace(/^-+$/, "") : "";
+    val.lens = phone ? phoneLens(x, model) : raw;
+    // A fixed lens (GR, X100, Q) says nothing the camera name doesn't
+    on.lens = phone || !(/^(ricoh|leica camera)/i.test(make) && /^(RICOH GR|GR|LEICA Q)/i.test(model) || /X100|X70|XF10|DSC-/i.test(model));
+    val.date = dateText(x[0x9003] || ifd0[0x132]);
+    const eq = x[0xA405], fl = x[0x920A], useEq = ok(eq) && (phone || !val.lens || !on.lens);
+    val.focal = useEq ? eq + " mm" : ok(fl) ? trim(fl, 1) + " mm" : "";
+    if (phone && !ok(eq)) on.focal = false;              // 6.8 mm on a phone misleads
+    const f = ok(x[0x829D]) ? x[0x829D] : 0;
+    val.aperture = f ? "f/" + trim(f, phone ? 2 : 1) : "";
+    on.aperture = !phone;                                // fixed on most phones
+    val.shutter = shutter(x[0x829A], phone);
+    const iso = [].concat(x[0x8827])[0], iso2 = x[0x8832];
+    val.iso = ok(iso) ? "ISO " + (iso === 65535 && ok(iso2) ? iso2 : iso) : "";
+    const ev = x[0x9204];
+    val.ev = typeof ev === "number" && Math.abs(ev) >= 0.1 && Math.abs(ev) < 10 ? (ev > 0 ? "+" : "−") + trim(Math.abs(ev), 1) + " EV" : "";
+    val.flash = typeof x[0x9209] === "number" && x[0x9209] & 1 ? "flash" : "";
+    val.place = placeText(gps);
+    on.place = false;
+  }
+  const out = {};
+  for (const [k] of FIELDS) out[k] = {val: val[k] || "", on: !!val[k] && on[k] !== false};
+  return out;
+}
+
+function captionOf(f){
+  const g = ks => ks.filter(k => f[k].on && f[k].val.trim()).map(k => f[k].val.trim()).join(", ");
+  return {name: g(["camera","lens"]), when: g(["date","place"]), how: g(["focal","aperture","shutter","iso","ev","flash"])};
+}
+
+/* The long list */
+const PROGRAM = ["","Manual","Program","Aperture priority","Shutter priority","Creative","Action","Portrait","Landscape"];
+const METER = {1:"Average",2:"Centre-weighted",3:"Spot",4:"Multi-spot",5:"Multi-segment",6:"Partial"};
+function everything(data, file, w, h){
+  const rows = [["File", file.name], ["Size", (file.size/1048576).toFixed(1) + " MB"], ["Dimensions", `${w} × ${h}`]];
+  if (!data) return rows;
+  const {ifd0: a, exif: x, gps: g} = data, add = (k, v) => { if (v !== undefined && v !== "" && v !== null && typeof v !== "object") rows.push([k, String(v)]); };
+  const num = (v, d, u) => typeof v === "number" && isFinite(v) ? trim(v, d) + u : "";
+  add("Make", a[0x10F]); add("Model", a[0x110]); add("Lens make", x[0xA433]); add("Lens", x[0xA434]);
+  add("Taken", x[0x9003]); add("UTC offset", x[0x9011]);
+  add("Exposure time", ok(x[0x829A]) ? (x[0x829A] < .29 ? "1/" + trim(1/x[0x829A], 1) : trim(x[0x829A], 2)) + " s" : "");
+  add("F-number", num(x[0x829D], 2, "")); add("ISO", [].concat(x[0x8827])[0]);
+  add("Focal length", num(x[0x920A], 2, " mm")); add("35 mm equivalent", num(x[0xA405], 0, " mm")); add("Digital zoom", x[0xA404] > 1 ? num(x[0xA404], 2, "×") : "");
+  add("Exposure comp.", num(x[0x9204], 2, " EV")); add("Mode", PROGRAM[x[0x8822]]); add("Metering", METER[x[0x9207]]);
+  add("White balance", x[0xA403] === 0 ? "Auto" : x[0xA403] === 1 ? "Manual" : "");
+  add("Flash", typeof x[0x9209] === "number" ? (x[0x9209] & 1 ? "Fired" : "Off") : "");
+  add("Brightness", num(x[0x9203], 1, " EV")); add("Subject distance", ok(x[0x9206]) && x[0x9206] < 1e4 ? num(x[0x9206], 2, " m") : "");
+  add("Colour space", x[0xA001] === 1 ? "sRGB" : x[0xA001] === 65535 ? "Other" : "");
+  add("Software", a[0x131]); add("Edited", a[0x132] !== x[0x9003] ? a[0x132] : ""); add("Artist", a[0x13B]); add("Copyright", a[0x8298]);
+  add("Camera serial", x[0xA431]); add("Lens serial", x[0xA435]);
+  add("Location", placeText(g)); add("Altitude", num(g[6], 0, " m"));
+  return rows;
+}
+
+/* ============ 3. Opening pictures ============ */
+
+const MAX = 3200;
+const isHeic = (file, buf) => /\.(heic|heif)$/i.test(file.name) || /^ftyp(hei|hev|mif1|msf1)/.test(String.fromCharCode(...new Uint8Array(buf, 4, Math.min(8, Math.max(0, buf.byteLength - 4)))));
+
+function loadImg(blob){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(blob), im = new Image();
+    im.onload = () => res({im, done: () => URL.revokeObjectURL(url)});
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("decode")); };
+    im.src = url;
+  });
+}
+let heicLib;
+function heicToJpeg(blob){                               // only fetched when the browser can't read HEIC itself
+  heicLib = heicLib || new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "vendor/heic-to.js"; s.onload = res; s.onerror = () => { heicLib = null; rej(new Error("lib")); };
+    document.head.append(s);
+  });
+  return heicLib.then(() => HeicTo({blob, type: "image/jpeg", quality: .95}));
+}
+function toCanvas(im, max){
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, s = Math.min(1, max/Math.max(w, h));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w*s)); c.height = Math.max(1, Math.round(h*s));
+  const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height);
+  return c;
+}
+async function picture(p){                               // full working copy, decoded on demand
+  const {im, done} = await loadImg(p.blob);
+  const c = toCanvas(im, MAX); p.w = im.naturalWidth; p.h = im.naturalHeight; done();
+  return c;
+}
+
+/* ============ 4. Setting the caption ============
+   One function lays out both the preview and the saved file. */
+
+const INK = {light: {paper:"#fafaf7", ink:"#111111", muted:"#77776f"}, dark: {paper:"#141413", ink:"#eaeae5", muted:"#9b9b95"}};
+const FONT = '"Helvetica Neue",Helvetica,Arial,sans-serif';
+const ruler = document.createElement("canvas").getContext("2d");
+
+function wrap(text, font, width){
+  ruler.font = font;
+  const out = []; let line = "";
+  for (const word of text.split(" ")){
+    const t = line ? line + " " + word : word;
+    if (line && ruler.measureText(t).width > width){ out.push(line); line = word; } else line = t;
+  }
+  if (line) out.push(line);
+  return out;
+}
+function layout(w, h, cap, o){
+  const g = Math.sqrt(w*h), u = .024*g*{s:.8, m:1.1, l:1.55}[o.text], m = .05*g, lh = u*1.45;
+  const reg = `400 ${u}px ${FONT}`, med = `500 ${u}px ${FONT}`, wide = (t, f) => { ruler.font = f; return ruler.measureText(t).width; };
+  const lines = [];                                      // {t, x, y, right, font, tone}
+  let rows = 0;
+  const put = (text, font, tone) => { for (const t of wrap(text, font, w)) lines.push({t, font, tone, row: rows++}); };
+  const left = Math.max(cap.name ? wide(cap.name, med) : 0, cap.when ? wide(cap.when, reg) : 0);
+  if (cap.how && left && left + u*2 + wide(cap.how, reg) <= w){
+    if (cap.name) put(cap.name, med, "ink");
+    if (cap.when) put(cap.when, reg, "muted");
+    lines.push({t: cap.how, font: reg, tone: "ink", row: 0, right: true});
+  } else {
+    if (cap.name) put(cap.name, med, "ink");
+    if (cap.how) put(cap.how, reg, "ink");
+    if (cap.when) put(cap.when, reg, "muted");
+  }
+  const capH = rows ? u*1.1 + rows*lh : 0, block = h + capH;
+  let W = w + 2*m, H = block + 2*m - (rows ? (lh - u)*.5 : 0);
+  if (o.shape === "45"){ W = Math.max(W, H*.8); H = W/.8; }
+  const x = (W - w)/2, y = o.shape === "45" ? (H - block)/2 : m;
+  return {W, H, x, y, w, h, u, lh, lines};
+}
+function paint(canvas, pic, L, width, o){
+  const s = width/L.W, c = INK[o.paper];
+  canvas.width = Math.round(width); canvas.height = Math.round(L.H*s);
+  const x = canvas.getContext("2d");
+  x.fillStyle = c.paper; x.fillRect(0, 0, canvas.width, canvas.height);
+  x.setTransform(s, 0, 0, s, 0, 0);
+  x.imageSmoothingQuality = "high";
+  x.drawImage(pic, L.x, L.y, L.w, L.h);
+  x.textBaseline = "alphabetic";
+  for (const l of L.lines){
+    x.font = l.font; x.fillStyle = c[l.tone]; x.textAlign = l.right ? "right" : "left";
+    x.fillText(l.t, l.right ? L.x + L.w : L.x, L.y + L.h + L.u*1.1 + L.u*.95 + l.row*L.lh);
+  }
+}
+
+/* ============ 5. The page ============ */
+
+const touch = matchMedia("(pointer:coarse)").matches;
+const canShare = (() => { try { return touch && !!navigator.canShare && navigator.canShare({files: [new File(["x"], "x.jpg", {type: "image/jpeg"})]}); } catch (e) { return false; } })();
+const opt = {paper: "light", shape: "photo", text: matchMedia("(max-width:600px)").matches ? "l" : "m"};
+try { const s = JSON.parse(localStorage.getItem("exposure") || "{}"); for (const k in opt) if (document.querySelector(`[data-opt=${k}] [data-v="${s[k]}"]`)) opt[k] = s[k]; } catch (e) {}
+
+let photos = [], cur = null, pic = null, turn = 0;
+const say = t => { $("status").textContent = t; };
+let tt; const toast = t => { $("toast").textContent = t; $("toast").classList.add("show"); clearTimeout(tt); tt = setTimeout(() => $("toast").classList.remove("show"), 2600); };
+
+async function open(files){
+  files = [...files]; if (!files.length) return;
+  const failed = []; let first = null;
+  for (let i = 0; i < files.length; i++){
+    const file = files[i];
+    say(files.length > 1 ? `Reading ${i+1} of ${files.length}` : "Reading the photo");
+    try {
+      const buf = await file.arrayBuffer(), data = readExif(buf);
+      const p = {file, blob: file, data, fields: describe(data)};
+      let got;
+      try { got = await loadImg(file); }
+      catch (e) {
+        if (!isHeic(file, buf)) throw e;
+        say("Converting from HEIC. The first one takes a few seconds.");
+        p.blob = await heicToJpeg(file); got = await loadImg(p.blob);
+      }
+      p.w = got.im.naturalWidth; p.h = got.im.naturalHeight; p.thumb = toCanvas(got.im, 180); got.done();
+      photos.push(p); first = first || p;
+    } catch (e) { failed.push(file.name); }
+  }
+  say(failed.length ? `Couldn’t open ${failed.join(", ")}. JPEG and HEIC work; raw files don’t yet.` : "");
+  if (first) await show(first);
+}
+
+async function show(p){
+  const mine = ++turn;
+  const c = await picture(p).catch(() => null);
+  if (mine !== turn) return;
+  if (!c){ say(`Couldn’t open ${p.file.name}.`); return; }
+  cur = p; pic = c;
+  $("empty").hidden = true; $("result").hidden = false;
+  drawStrip(); drawFields(); drawAll(); render();
+}
+
+function render(){
+  if (!cur) return;
+  const cap = captionOf(cur.fields), L = layout(pic.width, pic.height, cap, opt), v = $("view");
+  const room = $("stage").clientWidth, side = matchMedia("(min-width:920px)").matches;
+  const tall = innerHeight*(side ? .86 : .8) - (photos.length > 1 ? 80 : 0);
+  const css = Math.floor(Math.min(room, Math.max(260, tall)*L.W/L.H)), dpr = Math.min(3, devicePixelRatio || 1);
+  paint(v, pic, L, (css - 2)*dpr, opt);
+  v.style.width = css + "px";
+  v.setAttribute("aria-label", "Your photo with its caption: " + ([cap.name, cap.how, cap.when].filter(Boolean).join(". ") || "no caption"));
+  document.querySelectorAll(".pick").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", opt[g.dataset.opt] === b.dataset.v)));
+}
+
+function drawStrip(){
+  const many = photos.length > 1, s = $("strip");
+  s.hidden = !many; $("saveAll").hidden = !many;
+  $("saveAll").textContent = `${canShare ? "Share" : "Save"} all ${photos.length}`;
+  $("scope").textContent = many ? "dots apply to every photo" : "";
+  s.replaceChildren(...(many ? photos.map((p, i) => {
+    const b = document.createElement("button"); b.type = "button";
+    b.setAttribute("aria-label", `Photo ${i+1}, ${p.file.name}`); b.setAttribute("aria-pressed", p === cur);
+    b.append(p.thumb); b.onclick = () => show(p); return b;
+  }) : []));
+}
+
+function drawFields(){
+  $("fields").replaceChildren(...FIELDS.filter(([k]) => cur.fields[k].val || !["lens","ev","flash","place"].includes(k)).map(([k, label]) => {
+    const f = cur.fields[k], row = document.createElement("div"), tick = document.createElement("input"), lab = document.createElement("label"), inp = document.createElement("input");
+    const sync = () => { row.className = "field" + (f.on ? " on" : ""); tick.checked = f.on; };
+    tick.type = "checkbox"; tick.className = "tick"; tick.id = "t-" + k;
+    lab.htmlFor = tick.id; lab.textContent = label;
+    inp.type = "text"; inp.value = f.val; inp.placeholder = "Add"; inp.setAttribute("aria-label", label + " text"); inp.autocomplete = "off"; inp.spellcheck = false; inp.enterKeyHint = "done";
+    tick.onchange = () => {
+      if (tick.checked && !f.val){ sync(); inp.focus(); return; }
+      f.on = tick.checked;
+      if (k !== "place") for (const p of photos) if (p.fields[k].val) p.fields[k].on = f.on;
+      sync(); render();
+    };
+    inp.oninput = () => { const had = f.val; f.val = inp.value; if (!had.trim() && f.val.trim()) f.on = true; if (!f.val.trim()) f.on = false; sync(); render(); };
+    inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); };
+    row.append(tick, lab, inp); sync(); return row;
+  }));
+  const any = FIELDS.some(([k]) => k !== "date" && cur.fields[k].val), n = $("note");
+  n.textContent = cur.fields.place.val ? "This file has your location saved in it. Images you save here won’t, unless you turn Location on."
+    : !any ? "No camera data in this file. Type in what you remember, or try the original." : "";
+  n.hidden = !n.textContent;
+}
+
+function drawAll(){
+  const dl = document.createElement("dl");
+  for (const [k, v] of everything(cur.data, cur.file, cur.w, cur.h)){
+    const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; dl.append(dt, dd);
+  }
+  $("all").replaceChildren(dl);
+}
+
+/* ============ 6. Taking it away ============ */
+
+const stem = p => p.file.name.replace(/\.[^.]+$/, "");
+const jpeg = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("export")), "image/jpeg", .94));
+async function finished(p){
+  const src = p === cur ? pic : await picture(p), L = layout(src.width, src.height, captionOf(p.fields), opt), c = document.createElement("canvas");
+  let s = Math.max(1, Math.min(2, 1600/Math.max(src.width, src.height)));
+  s = Math.min(s, Math.sqrt(16e6/(L.W*L.H)));            // iOS won't draw a canvas above about 16.7 megapixels
+  paint(c, src, L, L.W*s, opt);
+  return new File([await jpeg(c)], stem(p) + "-exposure.jpg", {type: "image/jpeg"});
+}
+function download(file){
+  const a = document.createElement("a"), url = URL.createObjectURL(file);
+  a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+let ready = null;                                        // files waiting for a second tap, if the first one timed out
+async function deliver(key, make, done){
+  let files;
+  try { files = ready && ready.key === key ? ready.files : await make(); }
+  catch (e) { toast("Couldn’t make the image. Try again with fewer photos open."); return; }
+  ready = null;
+  if (canShare && navigator.canShare({files})){
+    try { await navigator.share({files}); }
+    catch (e) { if (e.name === "NotAllowedError"){ ready = {key, files}; toast("Ready. Tap once more to share."); } else if (e.name !== "AbortError") files.forEach(download); }
+    return;
+  }
+  for (const f of files){ download(f); if (files.length > 1) await new Promise(r => setTimeout(r, 350)); }
+  toast(done);
+}
+const state = p => JSON.stringify([photos.indexOf(p), opt, p.fields]);
+async function copy(text, done){
+  try { await navigator.clipboard.writeText(text); toast(done); }
+  catch (e) { toast("The browser blocked copying."); }
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function html(p){
+  const c = captionOf(p.fields), left = [c.name && `<strong style="font-weight:500">${esc(c.name)}</strong>`, c.when && `<span style="opacity:.6">${esc(c.when)}</span>`].filter(Boolean).join("<br>");
+  return `<figure style="margin:0">\n  <img src="${esc(encodeURIComponent(stem(p)))}-clean.jpg" alt="" style="display:block;width:100%;height:auto">\n  <figcaption style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1.5em;padding-top:.75em;font-size:13px;line-height:1.5">\n`
+    + (left ? `    <span>${left}</span>\n` : "") + (c.how ? `    <span>${esc(c.how)}</span>\n` : "") + `  </figcaption>\n</figure>`;
+}
+
+$("save").textContent = canShare ? "Save or share" : "Save image";
+$("save").onclick = () => { const p = cur; deliver("one" + state(p), async () => [await finished(p)], "Saved"); };
+$("saveAll").onclick = () => deliver("all" + photos.map(state), async () => { const out = []; for (const p of photos) out.push(await finished(p)); return out; }, `Saved ${photos.length} images`);
+$("clean").onclick = () => { const p = cur; deliver("clean" + photos.indexOf(p), async () => [new File([await jpeg(pic)], stem(p) + "-clean.jpg", {type: "image/jpeg"})], "Saved without any data"); };
+$("copy").onclick = () => { const c = captionOf(cur.fields), t = [c.name, c.how, c.when].filter(Boolean).join("\n"); t ? copy(t, "Caption copied") : toast("The caption is empty."); };
+$("html").onclick = () => copy(html(cur), "HTML copied");
+$("remove").onclick = () => {
+  const i = photos.indexOf(cur); photos.splice(i, 1); ready = null; say("");
+  if (photos.length) show(photos[Math.min(i, photos.length - 1)]);
+  else { turn++; cur = pic = null; $("result").hidden = true; $("empty").hidden = false; $("choose").focus(); }
+};
+$("choose").onclick = $("add").onclick = () => $("file").click();
+$("file").onchange = e => { const f = [...e.target.files]; e.target.value = ""; open(f); };
+
+document.querySelectorAll(".pick button").forEach(b => b.onclick = () => {
+  opt[b.closest(".pick").dataset.opt] = b.dataset.v;
+  try { localStorage.setItem("exposure", JSON.stringify(opt)); } catch (e) {}
+  render();
+});
+const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+addEventListener("dragover", e => { if (hasFiles(e)){ e.preventDefault(); document.body.classList.add("dragging"); } });
+addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
+addEventListener("drop", e => { if (hasFiles(e)){ e.preventDefault(); document.body.classList.remove("dragging"); open(e.dataTransfer.files); } });
+addEventListener("paste", e => { const f = [...(e.clipboardData || {files: []}).files].filter(f => /^image\//.test(f.type)); if (f.length) open(f); });
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 80); });
+$("theme-toggle").onclick = () => {
+  const r = document.documentElement, next = r.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  r.setAttribute("data-theme", next); try { localStorage.setItem("theme", next); } catch (e) {}
+};
+</script>
+</body>
+</html>
