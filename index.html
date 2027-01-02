@@ -429,8 +429,8 @@ function describe(data){
     val.camera = cameraName(make, model);
     const raw = typeof x[0xA434] === "string" ? x[0xA434].replace(/\s+/g, " ").replace(/^-+$/, "") : "";
     val.lens = phone ? phoneLens(x, model) : raw;
-    // A fixed lens (GR, X100, Q) says nothing the camera name doesn't
-    on.lens = phone || !(/^(ricoh|leica camera)/i.test(make) && /^(RICOH GR|GR|LEICA Q)/i.test(model) || /X100|X70|XF10|DSC-/i.test(model));
+    // Off on phones, where the focal length already says which camera it was, and on fixed lenses (GR, X100, Q)
+    on.lens = !phone && !(/^(ricoh|leica camera)/i.test(make) && /^(RICOH GR|GR|LEICA Q)/i.test(model) || /X100|X70|XF10|DSC-/i.test(model));
     val.date = dateText(x[0x9003] || ifd0[0x132]);
     const eq = x[0xA405], fl = x[0x920A], useEq = ok(eq) && (phone || !val.lens || !on.lens);
     val.focal = useEq ? eq + " mm" : ok(fl) ? trim(fl, 1) + " mm" : "";
