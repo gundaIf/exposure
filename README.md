@@ -32,12 +32,13 @@ Exposure reads the data your camera saved in the file and sets it as a caption u
 | Shutter | How long it was open. 1/1000 s freezes movement, 1/15 s lets it smear |
 | ISO | How sensitive the camera was set. Higher means darker scenes and more grain |
 | Compensation, flash | Only appear if they were used |
-| Location | The nearest town or city, if the photo has it saved. Hidden until you turn it on |
+| Location | Where it was taken, in your own words. You type this one |
+| Coordinates | The exact spot, if the file has it. Hidden until you turn it on |
 
 ### Make it yours
 
 - **Edit anything.** Every row is a text box. Type over it, or fill it in by hand for a film scan.
-- **Show or hide a row** with the dot beside it. Date, location and a few others start hidden.
+- **Show or hide a row** with the dot beside it. Date, coordinates and a few others start hidden.
 - **Get a logo** by typing a brand in the Brand row, even if the photo has no data.
 - **Change the frame:** light or dark paper, the photo's own shape or 4:5 for Instagram, and three text sizes.
 - **Turn on Colours** to add a strip of the photo's own colours, as in the picture above.
@@ -74,8 +75,8 @@ It looks for colours that differ from each other, so a small yellow flag in a gr
 ## Your privacy
 
 - Photos are opened inside your browser and stay there. There's no server to send them to.
-- If a file has your location in it, Cam Studio tells you. It stays out of the caption unless you turn it on, and then it shows the town, not the exact spot. Far from any town, it shows rough coordinates instead. The town is looked up in a list that comes with the page, so your coordinates aren't sent anywhere.
-- Saved images carry no hidden data, including location and serial numbers.
+- If a file has your exact location in it, Cam Studio tells you. The coordinates stay out of the caption unless you turn them on.
+- Saved images carry no hidden data, such as location or serial numbers.
 
 ## If something looks off
 
@@ -87,7 +88,7 @@ It looks for colours that differ from each other, so a small yellow flag in a gr
 
 **Aperture or lens is missing on a phone photo.** They start hidden. Aperture is fixed on most phones, and the focal length already tells you which camera it was. Tap the dot to show them.
 
-**There's no location.** Many cameras have no GPS, and phones often remove the location when you pick a photo in a browser. On an iPhone, tap **Options** in the photo picker and check that Location is on. You can also type it in the Location row.
+**There are no coordinates.** Many cameras have no GPS, and phones often remove the location when you pick a photo in a browser. On an iPhone, tap **Options** in the photo picker and check that Location is on. You can always type the place in the Location row.
 
 **My file won't open.** JPEG, HEIC, PNG and WebP work. Raw files don't yet.
 
@@ -103,7 +104,6 @@ python3 -m http.server
 
 - The phone codes, camera apps, logos and about 130 pigment names are plain lists in that file, so they're easy to add to.
 - The one dependency is [heic-to](https://github.com/hoppergee/heic-to) (LGPL-3.0), in `vendor/`. It only loads when a browser can't open HEIC by itself.
-- `vendor/places.js` is a list of towns and cities. It only loads when a photo has a location.
 - App names come from the EXIF Software tag or XMP CreatorTool. The phone's own camera and photo editors are ignored.
 
 ## Credits
@@ -113,7 +113,5 @@ Made by [Deen David](https://deeeen.xyz).
 The pigment naming was inspired by [Meditations in Color](https://meditationsincolor.com) by Pixel Symphony.
 
 Brand marks come from [Simple Icons](https://simpleicons.org) (CC0), [theSVG](https://thesvg.org) (Canon, MIT) and Wikimedia Commons (Ricoh). They belong to their owners and are used only to say what took a photo.
-
-Town names come from [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 
 The pagoda is [a photo by danielbuechele](https://www.flickr.com/photos/danielbuechele/6061409035/), used under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Its camera details here are made up for the example.
