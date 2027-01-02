@@ -417,6 +417,34 @@ function dateText(s){
   if (!m || +m[1] < 1900 || !MONTHS[m[2]-1] || +m[3] < 1) return "";
   return `${+m[3]} ${MONTHS[m[2]-1]} ${m[1]}` + (m[4] ? `, ${m[4]}:${m[5]}` : "");
 }
+/* The nearest town, looked up in a list that comes with the page. Coordinates are never sent anywhere. */
+let towns;
+function loadTowns(){
+  towns = towns || new Promise((res, rej) => {
+    const el = document.createElement("script");
+    el.src = "vendor/places.js"; el.onerror = () => { towns = null; rej(new Error("places")); };
+    el.onload = () => res(PLACES.split("\n").flatMap(l => { const i = l.indexOf("|"), cc = l.slice(0, i); return l.slice(i + 1).split(";").map(t => { const [name, la, lo, pop] = t.split("|"); return {cc, name, la: la/100, lo: lo/100, r: Math.max(2, Math.sqrt(pop/12)) }; }); }));
+    document.head.append(el);
+  });
+  return towns;
+}
+async function townName(la, lo){
+  let best = null, score = Infinity, away = 0;
+  for (const t of await loadTowns()){
+    const dy = (t.la - la)*111.2; if (Math.abs(dy) > 60) continue;
+    const dx = (((t.lo - lo + 540) % 360) - 180)*111.2*Math.cos(la*Math.PI/180), d = Math.hypot(dx, dy);
+    if (d <= 60 && d/t.r < score){ score = d/t.r; best = t; away = d; }   // big cities reach further than small towns
+  }
+  if (!best) return "";
+  let land = ""; try { land = new Intl.DisplayNames(["en"], {type: "region"}).of(best.cc) || ""; } catch (e) {}
+  return (away > Math.max(8, best.r*1.6) ? "near " : "") + best.name + (land && land !== best.name ? ", " + land : "");
+}
+/* Nowhere near a town: to the nearest 10 km or so, never the exact spot */
+const roughly = (la, lo) => `${Math.abs(la).toFixed(1)}° ${la < 0 ? "S" : "N"}, ${Math.abs(lo).toFixed(1)}° ${lo < 0 ? "W" : "E"}`;
+function latLng(g){
+  const d = a => Array.isArray(a) && a.length === 3 && a.every(isFinite) ? a[0] + a[1]/60 + a[2]/3600 : null, la = d(g[2]), lo = d(g[4]);
+  return la === null || lo === null || (!la && !lo) ? null : [/^s/i.test(g[1]) ? -la : la, /^w/i.test(g[3]) ? -lo : lo];
+}
 function placeText(g){
   const d = a => Array.isArray(a) && a.length === 3 && a.every(isFinite) ? a[0] + a[1]/60 + a[2]/3600 : null;
   const la = d(g[2]), lo = d(g[4]);
@@ -926,6 +954,8 @@ async function open(files){
         p.blob = await heicToJpeg(file); got = await loadImg(p.blob);
       }
       p.w = got.im.naturalWidth; p.h = got.im.naturalHeight; p.thumb = toCanvas(got.im, 180); p.small = Within.sample(got.im); got.done();
+      const at = data && latLng(data.gps), spot = p.fields.place;
+      if (at) spot.val = await townName(...at).catch(() => "") || roughly(...at);
       photos.push(p); first = first || p;
     } catch (e) { failed.push(file.name); }
   }
@@ -996,7 +1026,7 @@ function drawStrip(){
 }
 
 function drawFields(){
-  $("fields").replaceChildren(...FIELDS.filter(([k]) => cur.fields[k].val || k === "app" ? cur.fields[k].val || cur.phone : !["lens","ev","flash","place"].includes(k)).map(([k, label]) => {
+  $("fields").replaceChildren(...FIELDS.filter(([k]) => cur.fields[k].val || k === "app" ? cur.fields[k].val || cur.phone : !["lens","ev","flash"].includes(k)).map(([k, label]) => {
     const f = cur.fields[k], row = document.createElement("div"), tick = document.createElement("input"), lab = document.createElement("label"), inp = document.createElement("input");
     const sync = () => { row.className = "field" + (f.on ? " on" : ""); tick.checked = f.on; };
     tick.type = "checkbox"; tick.className = "tick"; tick.id = "t-" + k;
@@ -1013,7 +1043,7 @@ function drawFields(){
     row.append(tick, lab, inp); sync(); return row;
   }));
   const any = FIELDS.some(([k]) => k !== "date" && cur.fields[k].val), n = $("note");
-  n.textContent = cur.fields.place.val ? "This file has your location saved in it. Images you save here won’t, unless you turn Location on."
+  n.textContent = cur.data && latLng(cur.data.gps) ? "This file has your exact location saved in it. Images you save here won’t. Turning Location on shows only the town."
     : !any ? "No camera data in this file. Type in what you remember, or try the original." : "";
   n.hidden = !n.textContent;
 }
