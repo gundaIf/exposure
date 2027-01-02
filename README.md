@@ -1,54 +1,113 @@
 # Cam Studio
 
-One place for the things I do with my photos. Add a photo once and switch between the tools.
+Every photo you take carries two things you rarely see: how it was shot, and the colours it's made of. Cam Studio shows you both, and gives you something good-looking to share.
 
-- **Exposure** turns the camera data inside a photo into its caption.
-- **Within** finds the colours inside it and names them after real pigments.
+**[Open Cam Studio](https://gundaif.github.io/cam-studio/)**
 
-- Exposure: https://gundaif.github.io/cam-studio/
-- Within: https://gundaif.github.io/cam-studio/#within
+It's free and runs in your browser, on a phone, iPad or computer. There's nothing to install and no account. Your photos are never uploaded.
 
-Both work in the browser on phones, iPads and computers. Photos are never uploaded.
+![A photo of a pagoda in Cam Studio, with a strip of its colours and a one-line caption under it: Ricoh GR III, 28 mm, f/5.6, 1/250 s, ISO 800](docs/exposure.jpg)
 
-## Exposure: what goes in the caption
+## Try it in a minute
 
-- The brand's logo and the model, with the lens when it adds something
-- The app that took it, on phones, when the app signs its photos
-- Focal length, aperture, shutter speed and ISO
-- Exposure compensation and flash, only if they were used
+1. Open [Cam Studio](https://gundaif.github.io/cam-studio/) and choose a photo. On a computer you can also drop it on the page or paste it.
+2. Read the caption it writes for you. Change anything you like.
+3. Press **Save image**, or **Save or share** on a phone.
 
-The date is there too, switched off to start with.
+Then tap **Within** at the top to see the same photo as colours. You only add a photo once.
 
-Apps sign their photos in the Software or XMP CreatorTool tag. The phone's own camera doesn't, and neither do some other apps, so the App row can also be typed in. Apps it knows by name are in the `APPS` list in `index.html`.
+Use the original from your camera or phone. Copies from WhatsApp, Instagram and screenshots have usually lost their camera data.
 
-Anything can be edited, switched off or typed in by hand.
+## Exposure: how the photo was taken
 
-Turn on **Colours** under Frame to set a thin strip of the photo's own colours beneath it. They are the same ones Within finds, in the same number.
+Exposure reads the data your camera saved in the file and sets it as a caption under the photo.
 
-On phones the focal length is the 35 mm equivalent. Lens starts switched off because the focal length already says which camera it was, and so does aperture because it is fixed on most phones. Location is never shown unless you turn it on, and saved images carry no hidden data at all.
+| In the caption | What it tells you |
+|---|---|
+| Logo and model | What took the photo |
+| App | Which camera app was used, on phones, if the app signs its photos |
+| Lens | Shown for cameras with swappable lenses |
+| Focal length | How wide or close the view is. 24 mm is wide, 77 mm is close |
+| Aperture | How open the lens was. A low number like f/1.8 blurs the background |
+| Shutter | How long it was open. 1/1000 s freezes movement, 1/15 s lets it smear |
+| ISO | How sensitive the camera was set. Higher means darker scenes and more grain |
+| Compensation, flash | Only appear if they were used |
 
-## Within: the colours
+### Make it yours
 
-Pick 4 to 16 colours, tap one to copy its hex, or save them as a poster.
+- **Edit anything.** Every row is a text box. Type over it, or fill it in by hand for a film scan.
+- **Show or hide a row** with the dot beside it. Date, location and a few others start hidden.
+- **Get a logo** by typing a brand in the Brand row, even if the photo has no data.
+- **Change the frame:** light or dark paper, the photo's own shape or 4:5 for Instagram, and three text sizes.
+- **Turn on Colours** to add a strip of the photo's own colours, as in the picture above.
 
-Each colour is chosen for being unlike the ones already picked, so a small yellow flag in a grey street gets its place. Anything covering less than about 0.1% of the image is left out as noise. Names are matched to a list of about 130 pigments by how close the colours look, not by exact value.
+### Take it with you
 
-The naming approach was inspired by [Meditations in Color](https://meditationsincolor.com) by Pixel Symphony.
+- **Save image** gives you the photo with its caption.
+- **Save all** does every photo you've added, in the same frame.
+- **Copy caption** gives you plain text to paste into a post.
+- **For a website** gives you a clean copy of the photo and the HTML to put the caption under it.
+- **Everything in the file** lists the other details Cam Studio can read, including metering, white balance and serial numbers.
 
-## What it opens
+## Within: the colours inside it
 
-JPEG, HEIC, PNG and WebP. Raw files don't work yet.
+![The same photo in Within, with its twelve colours as tall columns named Tuscan Red, Caramel, Olive, Powder Blue and so on](docs/within.jpg)
 
-Use originals. Copies from WhatsApp, Instagram and screenshots have usually lost their data.
+Within finds the colours in any image and names them after real pigments: Tuscan Red, Powder Blue, Burnt Sienna.
 
-## Logos
+- **Tap a colour** to copy its hex code.
+- **Choose how many** you want, from 4 to 16.
+- **Save the card** to get a poster with the photo and its palette.
+- **Tap the photo** to see it full size.
 
-Apple, Canon, DJI, Fujifilm, Google, Honor, Huawei, Leica, Motorola, Nikon, Nokia, OnePlus, Oppo, Panasonic, Ricoh, Samsung, Sony, Vivo and Xiaomi. Other brands are written out. Type a brand's name in the Brand row and its logo appears.
+It looks for colours that differ from each other, so a small yellow flag in a grey street still gets its place. It works on paintings, film stills and screenshots too, since it doesn't need camera data.
 
-The marks come from [Simple Icons](https://simpleicons.org) (CC0), [theSVG](https://thesvg.org) (Canon, MIT) and Wikimedia Commons (Ricoh). They are trademarks of their owners, used only to say what took the photo.
+## A few things to use it for
 
-## Run it
+- Post a photo with its settings, so people can see how you got it.
+- Learn from your own pictures by comparing the ones that worked with the ones that didn't.
+- Give a whole series the same frame and caption style.
+- Pull a colour palette from a photo for a website, a poster or a room.
+- Check whether a photo has your location saved in it before you send it to someone.
 
-Serve the folder and open `index.html`. No build step. The one dependency is `vendor/heic-to.js` ([heic-to](https://github.com/hoppergee/heic-to), LGPL-3.0), loaded only when a browser can't open HEIC by itself.
+## Your privacy
 
-Phone model codes live in the `NAMES` list in `index.html`. If your phone shows up as a code, add it there.
+- Photos are opened inside your browser and stay there. There's no server to send them to.
+- If a file has your location in it, Cam Studio tells you. It stays out of the caption unless you turn it on.
+- Saved images carry no hidden data, including location and serial numbers.
+
+## If something looks off
+
+**It says there's no camera data.** The file is probably a copy from a messaging app or an edited export. Try the original, or type the details in.
+
+**The camera app isn't named.** Not every app signs its photos. Type it in the App row.
+
+**My phone shows up as a code, like SM-S928B.** Some phones save a code instead of a name, and yours isn't on the list yet. Type the name in, or [open an issue](https://github.com/gundaIf/cam-studio/issues) so it can be added.
+
+**Aperture or lens is missing on a phone photo.** They start hidden. Aperture is fixed on most phones, and the focal length already tells you which camera it was. Tap the dot to show them.
+
+**My file won't open.** JPEG, HEIC, PNG and WebP work. Raw files don't yet.
+
+**A tiny colour is missing.** Anything under about 0.1% of the image is skipped as noise. Raising the number of colours helps with the rest.
+
+## For developers
+
+The whole tool is `index.html`, with no build step. Clone it, serve the folder and open it:
+
+```
+python3 -m http.server
+```
+
+- The phone codes, camera apps, logos and about 130 pigment names are plain lists in that file, so they're easy to add to.
+- The one dependency is [heic-to](https://github.com/hoppergee/heic-to) (LGPL-3.0), in `vendor/`. It only loads when a browser can't open HEIC by itself.
+- App names come from the EXIF Software tag or XMP CreatorTool. The phone's own camera and photo editors are ignored.
+
+## Credits
+
+Made by [Deen David](https://deeeen.xyz).
+
+The pigment naming was inspired by [Meditations in Color](https://meditationsincolor.com) by Pixel Symphony.
+
+Brand marks come from [Simple Icons](https://simpleicons.org) (CC0), [theSVG](https://thesvg.org) (Canon, MIT) and Wikimedia Commons (Ricoh). They belong to their owners and are used only to say what took a photo.
+
+The pagoda is [a photo by danielbuechele](https://www.flickr.com/photos/danielbuechele/6061409035/), used under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Its camera details here are made up for the example.
