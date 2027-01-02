@@ -92,7 +92,7 @@ body.dragging .dropveil{opacity:1}
 /* The result: photo beside its controls, stacked on narrow screens */
 .bench{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 3rem;align-items:start}
 .stage{position:sticky;top:1.5rem;min-width:0}
-#view{display:block;margin:0 auto;border:1px solid var(--line);max-width:100%}
+#view{display:block;margin:0 auto;max-width:100%}
 .strip{display:flex;gap:8px;margin:1rem 0 0;padding:4px 2px;overflow-x:auto;justify-content:safe center}
 .strip button{flex:none;padding:0;border:0;background:none;cursor:pointer;opacity:.45;transition:opacity .15s}
 .strip button[aria-pressed=true],.strip button:hover{opacity:1}
@@ -313,6 +313,13 @@ function readExif(buf){
   } catch (e) { return null; }
 }
 
+/* Some apps sign the XMP block instead */
+function creatorTool(buf){
+  const t = new TextDecoder("latin1").decode(new Uint8Array(buf, 0, Math.min(buf.byteLength, 1 << 20)));
+  const m = /CreatorTool(?:\s*=\s*"|>)([^"<]{1,80})/.exec(t);
+  return m ? m[1].replace(/&amp;/g, "&") : "";
+}
+
 /* ============ 2. Turning it into words ============ */
 
 const NAMES = {
@@ -417,7 +424,7 @@ function placeText(g){
   return `${la.toFixed(4)}° ${g[1] || "N"}, ${lo.toFixed(4)}° ${g[3] || "E"}`;
 }
 
-const FIELDS = [["brand","Brand"],["camera","Model"],["lens","Lens"],["date","Date"],["focal","Focal length"],["aperture","Aperture"],
+const FIELDS = [["brand","Brand"],["camera","Model"],["app","App"],["lens","Lens"],["date","Date"],["focal","Focal length"],["aperture","Aperture"],
   ["shutter","Shutter"],["iso","ISO"],["ev","Compensation"],["flash","Flash"],["place","Location"]];
 
 function describe(data){
@@ -425,12 +432,14 @@ function describe(data){
   if (data){
     const {ifd0, exif: x, gps} = data, make = String(ifd0[0x10F] || ""), model = String(ifd0[0x110] || "");
     const phone = isPhone(make, model);
+    val.app = phone ? appName(ifd0[0x131], model) || appName(data.tool, model) : "";
     val.brand = brandName(make, model);
     val.camera = cameraName(make, model);
     const raw = typeof x[0xA434] === "string" ? x[0xA434].replace(/\s+/g, " ").replace(/^-+$/, "") : "";
     val.lens = phone ? phoneLens(x, model) : raw;
     // Off on phones, where the focal length already says which camera it was, and on fixed lenses (GR, X100, Q)
     on.lens = !phone && !(/^(ricoh|leica camera)/i.test(make) && /^(RICOH GR|GR|LEICA Q)/i.test(model) || /X100|X70|XF10|DSC-/i.test(model));
+    on.date = false;                                     // a tap away; the frame stays to one line without it
     val.date = dateText(x[0x9003] || ifd0[0x132]);
     const eq = x[0xA405], fl = x[0x920A], useEq = ok(eq) && (phone || !val.lens || !on.lens);
     val.focal = useEq ? eq + " mm" : ok(fl) ? trim(fl, 1) + " mm" : "";
@@ -452,13 +461,15 @@ function describe(data){
   return out;
 }
 
+const GAP = "\u2003";                                     // an em space
 function captionOf(f){
   const g = ks => ks.filter(k => f[k].on && f[k].val.trim()).map(k => f[k].val.trim()).join(", ");
   const brand = g(["brand"]), key = brand.toLowerCase(), logo = Object.hasOwn(LOGOS, key) ? key : "", model = g(["camera","lens"]);
-  const said = [brand, model].filter(Boolean).join(" ");
+  const said = [brand, model].filter(Boolean).join(" "), app = g(["app"]), parts = ["focal","aperture","shutter","iso","ev","flash"].filter(k => f[k].on && f[k].val.trim()).map(k => f[k].val.trim());
   return {logo, brand, name: logo ? model : said,        // what is set beside the logo
-    said: /^(iPhone|iPad|Pixel|Galaxy)/.test(model) ? model : said,  // in words alone; these already say whose they are
-    when: g(["date","place"]), how: g(["focal","aperture","shutter","iso","ev","flash"])};
+    app, set: parts.join(GAP),                            // set apart by space in the frame, by commas in words
+    said: [/^(iPhone|iPad|Pixel|Galaxy)/.test(model) ? model : said, app].filter(Boolean).join(", "),  // in words alone; these already say whose they are
+    when: g(["date","place"]), how: parts.join(", ")};
 }
 /* Wide wordmarks sit near cap height, compact symbols a little taller, so they look the same size */
 function logoSize(key, u){ const [, , w, h] = LOGOS[key][0], r = w/h, H = 1.2*u/Math.pow(Math.max(r, 1), .25); return {w: H*r, h: H}; }
@@ -466,6 +477,19 @@ function logoSize(key, u){ const [, , w, h] = LOGOS[key][0], r = w/h, H = 1.2*u/
 /* The long list */
 const PROGRAM = ["","Manual","Program","Aperture priority","Shutter priority","Creative","Action","Portrait","Landscape"];
 const METER = {1:"Average",2:"Centre-weighted",3:"Spot",4:"Multi-spot",5:"Multi-segment",6:"Partial"};
+/* The app that took it. Many camera apps sign the Software tag; the phone's own camera puts the
+   system version there, and editors put themselves, so those are not taken for an answer. */
+const APPS = [[/moment/i, "Moment"], [/not\s*boring|^!\s*camera/i, "!Camera"], [/halide/i, "Halide"], [/procamera/i, "ProCamera"], [/project indigo|adobe indigo/i, "Indigo"], [/leica lux/i, "Leica LUX"],
+  [/proshot/i, "ProShot"], [/camera\s?\+|camera plus/i, "Camera+"], [/obscura/i, "Obscura"], [/hipstamatic/i, "Hipstamatic"], [/dazz/i, "Dazz Cam"], [/\bnomo\b/i, "NOMO"], [/open camera/i, "Open Camera"]];
+const EDITORS = /adobe|photoshop|lightroom|snapseed|vsco|darkroom|pixelmator|photomator|affinity|capture one|gimp|picasa|canva|instagram|facebook|whatsapp|^photos\b|preview|imagemagick|exiftool/i;
+function appName(signed, model){
+  const t = String(signed || "").replace(/\s+/g, " ").trim();
+  if (!t || /^v?[\d.]+(\s*\(.*\))?$/.test(t) || /^(iOS|iPadOS|iPhone OS)\b/i.test(t)) return "";
+  const known = APPS.find(([re]) => re.test(t)); if (known) return known[1];
+  if (EDITORS.test(t) || !/^(iPhone|iPad)/.test(model)) return "";   // on Android the tag usually holds the firmware
+  const name = t.replace(/[\s,]+v?\d+\.\d[\d.]*.*$/, "").trim();
+  return name.length > 1 && name.length <= 28 ? name : "";
+}
 function everything(data, file, w, h){
   const rows = [["File", file.name], ["Size", (file.size/1048576).toFixed(1) + " MB"], ["Dimensions", `${w} × ${h}`]];
   if (!data) return rows;
@@ -529,43 +553,46 @@ const INK = {light: {paper:"#fafaf7", ink:"#111111", muted:"#77776f"}, dark: {pa
 const FONT = '"Helvetica Neue",Helvetica,Arial,sans-serif';
 const ruler = document.createElement("canvas").getContext("2d");
 
-function wrap(text, font, width){
+function wrap(text, font, width, by = " "){
   ruler.font = font;
   const out = []; let line = "";
-  for (const word of text.split(" ")){
-    const t = line ? line + " " + word : word;
+  for (const word of text.split(by)){
+    const t = line ? line + by + word : word;
     if (line && ruler.measureText(t).width > width){ out.push(line); line = word; } else line = t;
   }
   if (line) out.push(line);
   return out;
 }
 function layout(w, h, cap, o, hexes = []){               // hexes: the strip of colours under the photo, if any
-  const g = Math.sqrt(w*h), u = .024*g*{s:.8, m:1.1, l:1.55}[o.text], m = .05*g, lh = u*1.45;
+  const g = Math.sqrt(w*h), u = .024*g*{s:.7, m:.9, l:1.3}[o.text], m = .024*g, lh = u*1.45;
   const reg = `400 ${u}px ${FONT}`, med = `500 ${u}px ${FONT}`, wide = (t, f) => { ruler.font = f; return ruler.measureText(t).width; };
   const lines = [];                                      // {t, x, y, right, font, tone}
   let rows = 0;
-  const put = (text, font, tone) => { for (const t of wrap(text, font, w)) lines.push({t, font, tone, row: rows++}); };
+  const put = (text, font, tone, by) => { for (const t of wrap(text, font, w, by)) lines.push({t, font, tone, row: rows++}); };
   const mark = cap.logo ? logoSize(cap.logo, u) : null, indent = mark ? mark.w + (cap.name ? u*.6 : 0) : 0;
+  const nameW = indent + (cap.name ? wide(cap.name, med) : 0), appW = cap.app ? u*.6 + wide(cap.app, reg) : 0;
   const putName = () => {
     if (mark) mark.row = rows;
-    if (!cap.name){ if (mark) rows++; return; }
+    if (!cap.name){ if (mark) rows++; if (cap.app) put(cap.app, reg, "muted"); return; }
     const words = cap.name.split(" "); let head = words.shift();
     while (words.length && indent + wide(head + " " + words[0], med) <= w) head += " " + words.shift();
     lines.push({t: head, font: med, tone: "ink", row: rows++, dx: indent});
     if (words.length) put(words.join(" "), med, "ink");
+    if (cap.app && !words.length && nameW + appW <= w) lines.push({t: cap.app, font: reg, tone: "muted", row: rows - 1, dx: nameW + u*.6});
+    else if (cap.app) put(cap.app, reg, "muted");
   };
-  const left = Math.max(indent + (cap.name ? wide(cap.name, med) : 0), cap.when ? wide(cap.when, reg) : 0);
-  if (cap.how && left && left + u*2 + wide(cap.how, reg) <= w){
+  const left = Math.max(nameW + appW, cap.when ? wide(cap.when, reg) : 0);
+  if (cap.set && left && left + u*1.6 + wide(cap.set, reg) <= w){
     putName();
     if (cap.when) put(cap.when, reg, "muted");
-    lines.push({t: cap.how, font: reg, tone: "ink", row: 0, right: true});
+    lines.push({t: cap.set, font: reg, tone: "ink", row: 0, right: true});
   } else {
     putName();
-    if (cap.how) put(cap.how, reg, "ink");
+    if (cap.set) put(cap.set, reg, "ink", GAP);
     if (cap.when) put(cap.when, reg, "muted");
   }
-  const bar = hexes.length ? {gap: u*.7, h: u*.5, hexes} : null, barH = bar ? bar.gap + bar.h : 0;
-  const capH = rows ? u*1.1 + rows*lh : 0, block = h + barH + capH;
+  const bar = hexes.length ? {gap: u*.6, h: u*.45, hexes} : null, barH = bar ? bar.gap + bar.h : 0;
+  const capH = rows ? u*.8 + rows*lh : 0, block = h + barH + capH;
   let W = w + 2*m, H = block + 2*m - (rows ? (lh - u)*.5 : 0);
   if (o.shape === "45"){ W = Math.max(W, H*.8); H = W/.8; }
   const x = (W - w)/2, y = o.shape === "45" ? (H - block)/2 : m;
@@ -586,7 +613,7 @@ function paint(canvas, pic, L, width, o){
     x.setTransform(s, 0, 0, s, 0, 0);
   }
   x.textBaseline = "alphabetic";
-  const base = row => L.foot + L.u*1.1 + L.u*.95 + row*L.lh;
+  const base = row => L.foot + L.u*.8 + L.u*.95 + row*L.lh;
   for (const l of L.lines){
     x.font = l.font; x.fillStyle = c[l.tone]; x.textAlign = l.right ? "right" : "left";
     x.fillText(l.t, l.right ? L.x + L.w : L.x + (l.dx || 0), base(l.row));
@@ -889,7 +916,8 @@ async function open(files){
     say(files.length > 1 ? `Reading ${i+1} of ${files.length}` : "Reading the photo");
     try {
       const buf = await file.arrayBuffer(), data = readExif(buf);
-      const p = {id: ++ids, file, blob: file, data, fields: describe(data)};
+      if (data) data.tool = creatorTool(buf);
+      const p = {phone: !data || isPhone(String(data.ifd0[0x10F] || ""), String(data.ifd0[0x110] || "")), id: ++ids, file, blob: file, data, fields: describe(data)};
       let got;
       try { got = await loadImg(file); }
       catch (e) {
@@ -929,7 +957,7 @@ function render(){
   const room = $("stage").clientWidth, side = matchMedia("(min-width:920px)").matches;
   const tall = innerHeight*(side ? .86 : .8) - (photos.length > 1 ? 80 : 0);
   const css = Math.floor(Math.min(room, Math.max(260, tall)*L.W/L.H)), dpr = Math.min(3, devicePixelRatio || 1);
-  paint(v, pic, L, (css - 2)*dpr, opt);
+  paint(v, pic, L, css*dpr, opt);
   v.style.width = css + "px";
   v.setAttribute("aria-label", "Your photo with its caption: " + ([cap.said, cap.how, cap.when].filter(Boolean).join(". ") || "no caption"));
   document.querySelectorAll(".pick").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", opt[g.dataset.opt] === b.dataset.v)));
@@ -968,7 +996,7 @@ function drawStrip(){
 }
 
 function drawFields(){
-  $("fields").replaceChildren(...FIELDS.filter(([k]) => cur.fields[k].val || !["lens","ev","flash","place"].includes(k)).map(([k, label]) => {
+  $("fields").replaceChildren(...FIELDS.filter(([k]) => cur.fields[k].val || k === "app" ? cur.fields[k].val || cur.phone : !["lens","ev","flash","place"].includes(k)).map(([k, label]) => {
     const f = cur.fields[k], row = document.createElement("div"), tick = document.createElement("input"), lab = document.createElement("label"), inp = document.createElement("input");
     const sync = () => { row.className = "field" + (f.on ? " on" : ""); tick.checked = f.on; };
     tick.type = "checkbox"; tick.className = "tick"; tick.id = "t-" + k;
@@ -1038,9 +1066,9 @@ function html(p){
   const hexes = stripOf(p), bar = hexes.length ? `  <div aria-hidden="true" style="display:flex;height:8px;margin-top:10px">${hexes.map(h => `<span style="flex:1;background:${h}"></span>`).join("")}</div>\n` : "";
   let svg = "";
   if (c.logo){ const z = logoSize(c.logo, 1); svg = `<svg role="img" aria-label="${esc(c.brand)}" viewBox="${LOGOS[c.logo][0].join(" ")}" style="height:${z.h.toFixed(2)}em;width:${z.w.toFixed(2)}em;vertical-align:${(.36 - z.h/2).toFixed(2)}em;margin-right:.6em" fill="currentColor"><path d="${LOGOS[c.logo][1]}"/></svg>`; }
-  const left = [(svg || c.name) && svg + `<strong style="font-weight:500">${esc(c.name)}</strong>`, c.when && `<span style="opacity:.6">${esc(c.when)}</span>`].filter(Boolean).join("<br>");
+  const left = [(svg || c.name || c.app) && svg + `<strong style="font-weight:500">${esc(c.name)}</strong>` + (c.app ? ` <span style="opacity:.6;margin-left:.35em">${esc(c.app)}</span>` : ""), c.when && `<span style="opacity:.6">${esc(c.when)}</span>`].filter(Boolean).join("<br>");
   return `<figure style="margin:0">\n  <img src="${esc(encodeURIComponent(stem(p)))}-clean.jpg" alt="" style="display:block;width:100%;height:auto">\n${bar}  <figcaption style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1.5em;padding-top:.75em;font-size:13px;line-height:1.5">\n`
-    + (left ? `    <span>${left}</span>\n` : "") + (c.how ? `    <span>${esc(c.how)}</span>\n` : "") + `  </figcaption>\n</figure>`;
+    + (left ? `    <span>${left}</span>\n` : "") + (c.how ? `    <span>${esc(c.set)}</span>\n` : "") + `  </figcaption>\n</figure>`;
 }
 
 if (canShare) $("card").textContent = "Save or share the card";

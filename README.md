@@ -13,9 +13,13 @@ Both work in the browser on phones, iPads and computers. Photos are never upload
 ## Exposure: what goes in the caption
 
 - The brand's logo and the model, with the lens when it adds something
-- The date
+- The app that took it, on phones, when the app signs its photos
 - Focal length, aperture, shutter speed and ISO
 - Exposure compensation and flash, only if they were used
+
+The date is there too, switched off to start with.
+
+Apps sign their photos in the Software or XMP CreatorTool tag. The phone's own camera doesn't, and neither do some other apps, so the App row can also be typed in. Apps it knows by name are in the `APPS` list in `index.html`.
 
 Anything can be edited, switched off or typed in by hand.
 
