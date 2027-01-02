@@ -201,6 +201,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
           <div class="pick" role="group" aria-label="Paper" data-opt="paper"><span>Paper</span><div><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
           <div class="pick" role="group" aria-label="Shape" data-opt="shape"><span>Shape</span><div><button type="button" data-v="photo">Same as photo</button><button type="button" data-v="45">4:5</button></div></div>
           <div class="pick" role="group" aria-label="Text size" data-opt="text"><span>Text</span><div><button type="button" data-v="s">Small</button><button type="button" data-v="m">Medium</button><button type="button" data-v="l">Large</button></div></div>
+          <div class="pick" role="group" aria-label="Colour strip" data-opt="strip"><span>Colours</span><div><button type="button" data-v="off">Off</button><button type="button" data-v="on">On</button></div></div>
         </div>
         <div class="block actions">
           <button type="button" class="solid" id="save">Save image</button>
@@ -538,7 +539,7 @@ function wrap(text, font, width){
   if (line) out.push(line);
   return out;
 }
-function layout(w, h, cap, o){
+function layout(w, h, cap, o, hexes = []){               // hexes: the strip of colours under the photo, if any
   const g = Math.sqrt(w*h), u = .024*g*{s:.8, m:1.1, l:1.55}[o.text], m = .05*g, lh = u*1.45;
   const reg = `400 ${u}px ${FONT}`, med = `500 ${u}px ${FONT}`, wide = (t, f) => { ruler.font = f; return ruler.measureText(t).width; };
   const lines = [];                                      // {t, x, y, right, font, tone}
@@ -563,11 +564,12 @@ function layout(w, h, cap, o){
     if (cap.how) put(cap.how, reg, "ink");
     if (cap.when) put(cap.when, reg, "muted");
   }
-  const capH = rows ? u*1.1 + rows*lh : 0, block = h + capH;
+  const bar = hexes.length ? {gap: u*.7, h: u*.5, hexes} : null, barH = bar ? bar.gap + bar.h : 0;
+  const capH = rows ? u*1.1 + rows*lh : 0, block = h + barH + capH;
   let W = w + 2*m, H = block + 2*m - (rows ? (lh - u)*.5 : 0);
   if (o.shape === "45"){ W = Math.max(W, H*.8); H = W/.8; }
   const x = (W - w)/2, y = o.shape === "45" ? (H - block)/2 : m;
-  return {W, H, x, y, w, h, u, lh, lines, mark, logo: cap.logo};
+  return {W, H, x, y, w, h, u, lh, lines, mark, logo: cap.logo, bar, foot: y + h + barH};
 }
 function paint(canvas, pic, L, width, o){
   const s = width/L.W, c = INK[o.paper];
@@ -577,8 +579,14 @@ function paint(canvas, pic, L, width, o){
   x.setTransform(s, 0, 0, s, 0, 0);
   x.imageSmoothingQuality = "high";
   x.drawImage(pic, L.x, L.y, L.w, L.h);
+  if (L.bar){                                            // on whole pixels, so no seams show between colours
+    const n = L.bar.hexes.length, at = i => Math.round((L.x + L.w*i/n)*s), top = Math.round((L.y + L.h + L.bar.gap)*s), tall = Math.max(2, Math.round(L.bar.h*s));
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    L.bar.hexes.forEach((hex, i) => { x.fillStyle = hex; x.fillRect(at(i), top, at(i+1) - at(i), tall); });
+    x.setTransform(s, 0, 0, s, 0, 0);
+  }
   x.textBaseline = "alphabetic";
-  const base = row => L.y + L.h + L.u*1.1 + L.u*.95 + row*L.lh;
+  const base = row => L.foot + L.u*1.1 + L.u*.95 + row*L.lh;
   for (const l of L.lines){
     x.font = l.font; x.fillStyle = c[l.tone]; x.textAlign = l.right ? "right" : "left";
     x.fillText(l.t, l.right ? L.x + L.w : L.x + (l.dx || 0), base(l.row));
@@ -834,7 +842,7 @@ return {sample, palette, poster};
 
 const touch = matchMedia("(pointer:coarse)").matches;
 const canShare = (() => { try { return touch && !!navigator.canShare && navigator.canShare({files: [new File(["x"], "x.jpg", {type: "image/jpeg"})]}); } catch (e) { return false; } })();
-const opt = {paper: "light", shape: "photo", text: matchMedia("(max-width:600px)").matches ? "l" : "m"};
+const opt = {paper: "light", shape: "photo", text: matchMedia("(max-width:600px)").matches ? "l" : "m", strip: "off"};
 try { const s = JSON.parse(localStorage.getItem("exposure") || "{}"); for (const k in opt) if (document.querySelector(`[data-opt=${k}] [data-v="${s[k]}"]`)) opt[k] = s[k]; } catch (e) {}
 
 const VIEWS = {
@@ -893,10 +901,17 @@ async function show(p){
   drawStrip(); drawFields(); drawAll(); render();
 }
 
+/* One palette per photo, shared by Within and the strip in the Exposure frame */
+function paletteOf(p){
+  if (!p.palette || p.palette.n !== count){ p.palette = Within.palette(p.small, count); p.palette.n = count; }
+  return p.palette;
+}
+const stripOf = p => opt.strip === "on" ? paletteOf(p).map(c => c.hex) : [];
+
 function render(){
   if (!cur) return;
   if (view === "within") return drawColours();
-  const cap = captionOf(cur.fields), L = layout(pic.width, pic.height, cap, opt), v = $("view");
+  const cap = captionOf(cur.fields), L = layout(pic.width, pic.height, cap, opt, stripOf(cur)), v = $("view");
   const room = $("stage").clientWidth, side = matchMedia("(min-width:920px)").matches;
   const tall = innerHeight*(side ? .86 : .8) - (photos.length > 1 ? 80 : 0);
   const css = Math.floor(Math.min(room, Math.max(260, tall)*L.W/L.H)), dpr = Math.min(3, devicePixelRatio || 1);
@@ -913,7 +928,7 @@ function drawColours(){
   }
   const key = cur.id + "/" + count;
   if (colours.key === key) return;
-  colours = Within.palette(cur.small, count); colours.key = key;
+  colours = paletteOf(cur); colours.key = key;
   const bar = () => colours.map(c => { const e = document.createElement("span"); e.style.background = c.hex; return e; });
   $("spine").replaceChildren(...bar()); $("lbs").replaceChildren(...bar());
   $("swatches").style.setProperty("--n", colours.length);
@@ -974,7 +989,7 @@ function drawAll(){
 const stem = p => p.file.name.replace(/\.[^.]+$/, "");
 const jpeg = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("export")), "image/jpeg", .94));
 async function finished(p){
-  const src = p === cur ? pic : await picture(p), L = layout(src.width, src.height, captionOf(p.fields), opt), c = document.createElement("canvas");
+  const src = p === cur ? pic : await picture(p), L = layout(src.width, src.height, captionOf(p.fields), opt, stripOf(p)), c = document.createElement("canvas");
   let s = Math.max(1, Math.min(2, 1600/Math.max(src.width, src.height)));
   s = Math.min(s, Math.sqrt(16e6/(L.W*L.H)));            // iOS won't draw a canvas above about 16.7 megapixels
   paint(c, src, L, L.W*s, opt);
@@ -998,7 +1013,7 @@ async function deliver(key, make, done){
   for (const f of files){ download(f); if (files.length > 1) await new Promise(r => setTimeout(r, 350)); }
   toast(done);
 }
-const state = p => JSON.stringify([photos.indexOf(p), opt, p.fields]);
+const state = p => JSON.stringify([p.id, opt, opt.strip === "on" && count, p.fields]);
 async function copy(text, done){
   try { await navigator.clipboard.writeText(text); toast(done); }
   catch (e) { toast("The browser blocked copying."); }
@@ -1006,10 +1021,11 @@ async function copy(text, done){
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function html(p){
   const c = captionOf(p.fields);
+  const hexes = stripOf(p), bar = hexes.length ? `  <div aria-hidden="true" style="display:flex;height:8px;margin-top:10px">${hexes.map(h => `<span style="flex:1;background:${h}"></span>`).join("")}</div>\n` : "";
   let svg = "";
   if (c.logo){ const z = logoSize(c.logo, 1); svg = `<svg role="img" aria-label="${esc(c.brand)}" viewBox="${LOGOS[c.logo][0].join(" ")}" style="height:${z.h.toFixed(2)}em;width:${z.w.toFixed(2)}em;vertical-align:${(.36 - z.h/2).toFixed(2)}em;margin-right:.6em" fill="currentColor"><path d="${LOGOS[c.logo][1]}"/></svg>`; }
   const left = [(svg || c.name) && svg + `<strong style="font-weight:500">${esc(c.name)}</strong>`, c.when && `<span style="opacity:.6">${esc(c.when)}</span>`].filter(Boolean).join("<br>");
-  return `<figure style="margin:0">\n  <img src="${esc(encodeURIComponent(stem(p)))}-clean.jpg" alt="" style="display:block;width:100%;height:auto">\n  <figcaption style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1.5em;padding-top:.75em;font-size:13px;line-height:1.5">\n`
+  return `<figure style="margin:0">\n  <img src="${esc(encodeURIComponent(stem(p)))}-clean.jpg" alt="" style="display:block;width:100%;height:auto">\n${bar}  <figcaption style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1.5em;padding-top:.75em;font-size:13px;line-height:1.5">\n`
     + (left ? `    <span>${left}</span>\n` : "") + (c.how ? `    <span>${esc(c.how)}</span>\n` : "") + `  </figcaption>\n</figure>`;
 }
 

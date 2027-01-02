@@ -19,6 +19,8 @@ Both work in the browser on phones, iPads and computers. Photos are never upload
 
 Anything can be edited, switched off or typed in by hand.
 
+Turn on **Colours** under Frame to set a thin strip of the photo's own colours beneath it. They are the same ones Within finds, in the same number.
+
 On phones the focal length is the 35 mm equivalent, and aperture starts switched off because it is fixed on most of them. Location is never shown unless you turn it on, and saved images carry no hidden data at all.
 
 ## Within: the colours
