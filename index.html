@@ -227,7 +227,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
       <div class="head"><h3>Colours found within</h3><p><span class="mouse">click</span><span class="finger">tap</span> a colour to copy its hex</p></div>
       <div class="swatches" id="swatches"></div>
       <div class="controls">
-        <div class="stepper" role="group" aria-label="Number of colours"><span>Colours</span><button type="button" id="minus" aria-label="Fewer colours">–</button><span id="count" aria-live="polite">10</span><button type="button" id="plus" aria-label="More colours">+</button></div>
+        <div class="stepper" role="group" aria-label="Number of colours"><span>Colours</span><button type="button" id="minus" aria-label="Fewer colours">–</button><span id="count" aria-live="polite">12</span><button type="button" id="plus" aria-label="More colours">+</button></div>
         <div class="actions"><button type="button" class="solid" id="card">Save the card</button><button type="button" class="btn quiet" data-do="add">Add photos</button><button type="button" class="btn quiet" data-do="remove">Remove this one</button></div>
       </div>
       <p class="note">These colours were found within your image, and returned to you with care.</p>
@@ -599,7 +599,7 @@ function paint(canvas, pic, L, width, o){
 }
 
 /* ============ 5. Within: the colours ============
-   The engine is the original Within one, unchanged. */
+   Naming is the original Within one. The colours are picked differently: see "distinct colours first". */
 
 const Within = (() => {
 /* ---------- colour math: sRGB -> Lab ---------- */
@@ -644,7 +644,11 @@ const NAMES = {
  "Cerulean":"2E6E9E","Azure":"3E7CA8","Sky":"8FB3CC","Powder Blue":"B7CBD8","Teal":"26666A",
  "Petrol":"26565C","Peacock":"1F5A6E","Ice":"CBD8DC","Dusk":"6A7E92",
  "Mauve":"9A7C9A","Plum":"6E3A5A","Aubergine":"4A2A3A","Violet":"6A4A8C","Amethyst":"7A5A8C",
- "Lilac":"B7A6C8","Heather":"9A8AA6","Wine":"5A2A3C","Orchid":"A96EA9"
+ "Lilac":"B7A6C8","Heather":"9A8AA6","Wine":"5A2A3C","Orchid":"A96EA9",
+ "Lemon Yellow":"F4E23A","Cadmium Yellow":"FBC70F","Hansa Yellow":"F8D94A","Indian Yellow":"E39A1C","Cadmium Orange":"EE7A1E",
+ "Permanent Green":"2F9E4A","Cadmium Green":"86B93A","Phthalo Green":"0E6B52","Turquoise":"2FB3AE","Cobalt Turquoise":"1F8F99",
+ "Manganese Blue":"2C9AD0","Phthalo Blue":"13479E","Cobalt Violet":"9B4FB0","Dioxazine Violet":"46286E","Quinacridone Magenta":"B3236B","Opera Rose":"EE5C9C",
+ "French Ultramarine":"2A1FD0","Magenta":"DC1AB4"
 };
 const NAME_LABS = Object.entries(NAMES).map(([n,h])=>({
   n, lab: rgbToLab(parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16))
@@ -683,37 +687,43 @@ function namePalette(rgbs){
   return raw.map(n=>{ if(counts[n]>1){ seen[n]=(seen[n]||0)+1; return n+" "+ROMAN[seen[n]]; } return n; });
 }
 
-/* ---------- extraction: median cut, weighted by region size ---------- */
-function medianCut(pixels, target){
-  let boxes = [pixels];
-  const stat = box => {
-    let rmin=255,rmax=0,gmin=255,gmax=0,bmin=255,bmax=0;
-    for(const p of box){
-      if(p[0]<rmin)rmin=p[0]; if(p[0]>rmax)rmax=p[0];
-      if(p[1]<gmin)gmin=p[1]; if(p[1]>gmax)gmax=p[1];
-      if(p[2]<bmin)bmin=p[2]; if(p[2]>bmax)bmax=p[2];
-    }
-    const rr=rmax-rmin, gr=gmax-gmin, br=bmax-bmin;
-    const ch = rr>=gr && rr>=br ? 0 : gr>=br ? 1 : 2;
-    return { ch, range:Math.max(rr,gr,br), priority:Math.max(rr,gr,br)*Math.pow(box.length,0.75) };
-  };
-  while(boxes.length < target){
-    let bi=-1, bp=-1;
-    for(let i=0;i<boxes.length;i++){
-      if(boxes[i].length<2) continue;
-      const p = stat(boxes[i]).priority;
-      if(p>bp){ bp=p; bi=i; }
-    }
-    if(bi<0) break;
-    const box = boxes[bi], ch = stat(box).ch;
-    box.sort((a,b)=>a[ch]-b[ch]);
-    const mid = box.length>>1;
-    boxes.splice(bi,1, box.slice(0,mid), box.slice(mid));
+/* ---------- extraction: distinct colours first ----------
+   Splitting by area and averaging loses a yellow flag in a grey street. Instead, every next
+   colour is the one least like those already chosen, so small and vivid can beat large and similar. */
+const NEAR = 10, LEAST = .0012;                          // Lab distance that counts as one colour; smallest share of the image worth naming
+function census(px, fine = 1){                                     // the image as a list of fine Lab bins: {lab, rgb, n, mass}
+  const bins = new Map();
+  for (const p of px){
+    const l = rgbToLab(p[0], p[1], p[2]), k = (Math.round(l[0]*fine/4) + 500)*1e8 + (Math.round(l[1]*fine/5) + 500)*1e4 + Math.round(l[2]*fine/5) + 500;
+    let b = bins.get(k); if (!b) bins.set(k, b = {n: 0, l: [0,0,0], c: [0,0,0]});
+    b.n++; for (let i = 0; i < 3; i++){ b.l[i] += l[i]; b.c[i] += p[i]; }
   }
-  return boxes.filter(b=>b.length).map(box=>{
-    let r=0,g=0,b=0; for(const p of box){ r+=p[0]; g+=p[1]; b+=p[2]; }
-    const n=box.length; return [r/n,g/n,b/n];
-  });
+  if (bins.size < 80 && fine === 1) return census(px, 5); // nearly one colour: look closer
+  const all = [...bins.values()].map(b => ({n: b.n/px.length, lab: b.l.map(v => v/b.n), rgb: b.c.map(v => v/b.n), mass: b.n/px.length})).sort((a, b) => a.lab[0] - b.lab[0]);
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length && all[j].lab[0] - all[i].lab[0] < NEAR; j++)
+    if (de76(all[i].lab, all[j].lab) < NEAR){ all[i].mass += all[j].n; all[j].mass += all[i].n; }
+  return all;
+}
+function distinct(bins, target){
+  const pull = b => Math.pow(b.mass, .3)*(1 + Math.min(chroma(b.lab), 50)/50);
+  let pool = bins.filter(b => b.mass >= LEAST); if (!pool.length) pool = bins.slice();
+  const far = new Map(pool.map(b => [b, 100])), picked = [];
+  while (picked.length < target){
+    let best = null, top = 0;
+    for (const b of pool){ const v = picked.length ? pull(b)*far.get(b) : b.mass; if (v > top){ top = v; best = b; } }
+    if (!best || (picked.length && far.get(best) < .4)) break;
+    // settle on the centre of this colour alone, so nothing nearby muddies it
+    let at = best.lab, rgb = best.rgb;
+    for (let k = 0; k < 3; k++){
+      let n = 0; const l = [0,0,0], c = [0,0,0];
+      for (const o of bins) if (de76(o.lab, at) < NEAR*.8){ n += o.n; for (let i = 0; i < 3; i++){ l[i] += o.lab[i]*o.n; c[i] += o.rgb[i]*o.n; } }
+      if (!n) break; at = l.map(v => v/n); rgb = c.map(v => v/n);
+    }
+    if (picked.some(p => de76(p.lab, at) < Math.min(7, far.get(best)))){ at = best.lab; rgb = best.rgb; }
+    picked.push({lab: at, rgb});
+    for (const b of pool) far.set(b, Math.min(far.get(b), de76(b.lab, at), de76(b.lab, best.lab)));
+  }
+  return picked.map(p => p.rgb);
 }
 function sortPalette(rgbs){
   const key = rgb => {
@@ -743,10 +753,13 @@ function sample(im){
   return c;
 }
 function palette(small, count){
+  const rgbs = sortPalette(distinct(small.bins || (small.bins = read(small)), count)).map(c => c.map(Math.round)), names = namePalette(rgbs);
+  return rgbs.map((rgb, i) => ({rgb, hex: hex(...rgb), name: names[i], ink: labelInkFor(rgb)}));
+}
+function read(small){
   const d = small.getContext("2d").getImageData(0, 0, small.width, small.height).data, px = [];
   for (let i = 0; i < d.length; i += 4) if (d[i+3] >= 128) px.push([d[i], d[i+1], d[i+2]]);
-  const rgbs = sortPalette(medianCut(px, count)).map(c => c.map(Math.round)), names = namePalette(rgbs);
-  return rgbs.map((rgb, i) => ({rgb, hex: hex(...rgb), name: names[i], ink: labelInkFor(rgb)}));
+  return census(px);
 }
 /* The 2:3 poster */
 function poster(img, colours){
@@ -811,12 +824,13 @@ function poster(img, colours){
     ctx.translate(x + colW/2, colBottom - 22);
     ctx.rotate(-Math.PI/2);
     ctx.fillStyle = onInk;
-    ctx.font = '500 24px ' + SANS;
-    ctx.fillText(paletteNames[i], 0, -8);
+    const slim = paletteRGB.length > 12;                 // narrower columns, smaller labels
+    ctx.font = (slim ? '500 19px ' : '500 24px ') + SANS;
+    ctx.fillText(paletteNames[i], 0, slim ? -2 : -8);
     setTracking(ctx, 1.2);
-    ctx.font = '400 15px ' + SANS;
+    ctx.font = (slim ? '400 13px ' : '400 15px ') + SANS;
     ctx.globalAlpha = .82;
-    ctx.fillText(hex(...rgb), 0, 15);
+    ctx.fillText(hex(...rgb), 0, slim ? 17 : 15);
     ctx.globalAlpha = 1; setTracking(ctx, 0);
     ctx.restore();
   });
@@ -851,7 +865,7 @@ const VIEWS = {
   within: {line: "Find the colours inside an image, named after real pigments.", invite: "Share an image. We’ll find the colours within it, and return them to you.", choose: "Choose images",
     low: "A painting, a photograph, a film still, a room you liked."}
 };
-let view = "exposure", count = 10, colours = [], shotUrl = "";
+let view = "exposure", count = 12, colours = [], shotUrl = "";
 function setView(){
   view = location.hash === "#within" ? "within" : "exposure";
   const v = VIEWS[view], inW = view === "within";
@@ -938,7 +952,7 @@ function drawColours(){
     chip.className = "chip"; chip.style.background = c.hex; cap.className = "cap"; cap.style.color = c.ink; hx.className = "hx"; hx.textContent = c.hex; nm.className = "nm"; nm.textContent = c.name;
     cap.append(hx, nm); chip.append(cap); b.append(chip); b.onclick = () => copy(c.hex, `Copied ${c.name}, ${c.hex}`); return b;
   }));
-  $("count").textContent = count; $("minus").disabled = count <= 4; $("plus").disabled = count >= 12;
+  $("count").textContent = count; $("minus").disabled = count <= 4; $("plus").disabled = count >= 16;
 }
 
 function drawStrip(){
@@ -1045,7 +1059,7 @@ $("choose").onclick = () => $("file").click();
 document.querySelectorAll("[data-do]").forEach(b => b.onclick = b.dataset.do === "add" ? () => $("file").click() : removeOne);
 
 $("minus").onclick = () => { count = Math.max(4, count - 1); render(); };
-$("plus").onclick = () => { count = Math.min(12, count + 1); render(); };
+$("plus").onclick = () => { count = Math.min(16, count + 1); render(); };
 $("card").onclick = () => { const p = cur, set = colours, im = pic; deliver("card" + set.key, async () => {
   const blob = await new Promise((res, rej) => Within.poster(im, set).toBlob(b => b ? res(b) : rej(new Error("export")), "image/png"));
   return [new File([blob], stem(p) + "-within.png", {type: "image/png"})];

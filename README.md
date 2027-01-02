@@ -25,7 +25,9 @@ On phones the focal length is the 35 mm equivalent. Lens starts switched off bec
 
 ## Within: the colours
 
-Pick 4 to 12 colours, tap one to copy its hex, or save them as a poster. Names are matched to a list of about 120 pigments by how close the colours look, not by exact value.
+Pick 4 to 16 colours, tap one to copy its hex, or save them as a poster.
+
+Each colour is chosen for being unlike the ones already picked, so a small yellow flag in a grey street gets its place. Anything covering less than about 0.1% of the image is left out as noise. Names are matched to a list of about 130 pigments by how close the colours look, not by exact value.
 
 The naming approach was inspired by [Meditations in Color](https://meditationsincolor.com) by Pixel Symphony.
 
