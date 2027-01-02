@@ -82,7 +82,7 @@ It looks for colours that differ from each other, so a small yellow flag in a gr
 
 **The camera app isn't named.** Not every app signs its photos. Type it in the App row.
 
-**My phone shows up as a code, like SM-S928B.** Some phones save a code instead of a name, and yours isn't on the list yet. Type the name in, or [open an issue](https://github.com/gundaIf/cam-studio/issues) so it can be added.
+**My phone shows up as a code, like CPH2581.** Some phones save a code instead of a name, and yours isn't on the list yet. Type the name in, or [open an issue](https://github.com/gundaIf/cam-studio/issues) so it can be added.
 
 **Aperture or lens is missing on a phone photo.** They start hidden. Aperture is fixed on most phones, and the focal length already tells you which camera it was. Tap the dot to show them.
 
