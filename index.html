@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Exposure and Within</title>
+<title>Cam Studio</title>
 <meta name="description" content="See how a photo was taken, and the colours inside it. Nothing leaves your browser.">
-<meta property="og:title" content="Exposure and Within">
+<meta property="og:title" content="Cam Studio">
 <meta property="og:description" content="See how a photo was taken, and the colours inside it.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://gundaif.github.io/exposure/">
+<meta property="og:url" content="https://gundaif.github.io/cam-studio/">
 <meta name="theme-color" content="#fafaf7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -46,9 +46,10 @@ button,input{font:inherit;color:inherit}
 
 .intro{display:flex;justify-content:space-between;gap:2rem;padding-top:clamp(2rem,7vh,4.5rem);margin-bottom:2.5rem}
 .intro .theme-toggle{flex:none;margin-top:11px}
-.views{display:flex;gap:1.1rem}
+.views{display:flex;gap:1rem;margin:.6rem 0 .1rem}
 .views a{color:var(--muted);transition:color .15s}.views a:hover,.views a[aria-current]{color:var(--ink)}
-.views{margin:0 0 .25rem;font-size:25.6px;line-height:1.2;font-weight:500;letter-spacing:-.01em}
+.views a[aria-current]{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.intro h1{margin:0;font-size:25.6px;line-height:1.2;font-weight:500;letter-spacing:-.01em}
 .intro p{margin:0;font-size:13px;color:var(--muted)}
 
 #empty{border:1px solid var(--line);background:var(--stage);padding:clamp(3rem,12vh,7rem) 1.5rem;text-align:center}
@@ -170,7 +171,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 <div class="dropveil" aria-hidden="true"></div>
 
 <header class="intro col">
-<div><h1 class="sr">Exposure and Within</h1><nav class="views" aria-label="View"><a href="#exposure">Exposure</a><a href="#within">Within</a></nav><p id="tagline">Turn the camera data inside a photo into its caption.</p></div>
+<div><h1>Cam Studio</h1><nav class="views" aria-label="Tools"><a href="#exposure">Exposure</a><a href="#within">Within</a></nav><p id="tagline">Turn the camera data inside a photo into its caption.</p></div>
 <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode"></button>
 </header>
 
@@ -234,7 +235,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
   <p class="status" id="status" role="status"></p>
 </main>
 
-<footer class="col"><span>Your photos never leave this browser.</span><a href="https://github.com/gundaIf/exposure" target="_blank" rel="noopener">Source</a></footer>
+<footer class="col"><span>Your photos never leave this browser.</span><a href="https://github.com/gundaIf/cam-studio" target="_blank" rel="noopener">Source</a></footer>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="The image, full size" hidden>
   <button type="button" class="lb-x" id="lbx">close</button><img id="lbi" alt="The image you shared, full size">
   <div class="lb-meta"><span id="lbm"></span><span class="lb-strip" id="lbs" aria-hidden="true"></span></div>
@@ -590,7 +591,7 @@ function paint(canvas, pic, L, width, o){
 }
 
 /* ============ 5. Within: the colours ============
-   The engine is the one from github.com/gundaIf/within, unchanged. */
+   The engine is the original Within one, unchanged. */
 
 const Within = (() => {
 /* ---------- colour math: sRGB -> Lab ---------- */
@@ -847,7 +848,7 @@ function setView(){
   view = location.hash === "#within" ? "within" : "exposure";
   const v = VIEWS[view], inW = view === "within";
   document.querySelectorAll(".views a").forEach(a => a.hash === "#" + view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  document.title = inW ? "Within" : "Exposure";
+  document.title = (inW ? "Within" : "Exposure") + ", Cam Studio";
   $("tagline").textContent = v.line; $("invite-t").textContent = v.invite; $("choose").textContent = v.choose; $("low").textContent = v.low;
   $("e-view").hidden = inW; $("w-view").hidden = !inW;
   inW ? $("plate").after($("strip")) : $("stage").append($("strip"));

@@ -1,12 +1,12 @@
-# Exposure and Within
+# Cam Studio
 
-Two readings of the same photo. Add it once and switch between them.
+One place for the things I do with my photos. Add a photo once and switch between the tools.
 
 - **Exposure** turns the camera data inside a photo into its caption.
 - **Within** finds the colours inside it and names them after real pigments.
 
-- Exposure: https://gundaif.github.io/exposure/
-- Within: https://gundaif.github.io/exposure/#within
+- Exposure: https://gundaif.github.io/cam-studio/
+- Within: https://gundaif.github.io/cam-studio/#within
 
 Both work in the browser on phones, iPads and computers. Photos are never uploaded.
 
@@ -23,7 +23,9 @@ On phones the focal length is the 35 mm equivalent, and aperture starts switched
 
 ## Within: the colours
 
-Pick 4 to 12 colours, tap one to copy its hex, or save them as a poster. The colour and naming code comes unchanged from [gundaIf/within](https://github.com/gundaIf/within), which explains how it works.
+Pick 4 to 12 colours, tap one to copy its hex, or save them as a poster. Names are matched to a list of about 120 pigments by how close the colours look, not by exact value.
+
+The naming approach was inspired by [Meditations in Color](https://meditationsincolor.com) by Pixel Symphony.
 
 ## What it opens
 
